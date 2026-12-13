@@ -10,3 +10,4 @@ Sons (OpenGameArt.org)
 - Bips du départ, chocs, vent et vibrations : générés par le jeu (Web Audio)
 
 Moteur 3D : three.js r149 (licence MIT) - https://threejs.org
+Multijoueur : PeerJS 1.5.4 (licence MIT) - https://peerjs.com (serveur de mise en relation gratuit 0.peerjs.com)

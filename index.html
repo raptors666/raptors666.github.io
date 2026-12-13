@@ -87,6 +87,42 @@
   th { font-size:11px; letter-spacing:2px; color:#aab4c5; text-transform:uppercase; border-bottom:1px solid var(--line); }
   tr.me td { background:var(--accent); font-weight:800; }
   td.mono { font-family:Consolas,monospace; }
+  .txt { width:300px; padding:12px 14px; font-size:18px; font-weight:700; background:var(--glass); color:#fff; border:1px solid var(--line); border-radius:4px; outline:none; }
+  .txt:focus { border-color:var(--accent); }
+  .txt.code { width:150px; text-transform:uppercase; letter-spacing:6px; font-family:Consolas,monospace; }
+  .status { min-height:22px; margin:10px 0; font-size:15px; color:#ffb300; }
+  .status.err { color:#ff6b6b; }
+  .codebox { background:var(--glass); padding:14px 18px; border-radius:6px; border:1px solid var(--line); }
+  .codebox b { display:block; font-size:44px; letter-spacing:10px; font-family:Consolas,monospace; color:var(--accent2); margin:4px 0 8px; }
+  .mini { padding:7px 12px; margin-right:6px; background:#ffffff1a; color:#fff; border:1px solid var(--line); border-radius:4px; cursor:pointer; font-weight:700; }
+  .mini:hover { background:var(--accent); }
+  #lobPlayers div { background:var(--glass); padding:9px 14px; margin:4px 0; border-radius:4px; display:flex; gap:10px; align-items:center; font-weight:700; }
+  #lobPlayers i { width:14px; height:14px; border-radius:50%; display:inline-block; }
+  #lobPlayers small { color:#aab4c5; font-weight:400; }
+  .opts { display:flex; gap:10px; margin:14px 0 6px; flex-wrap:wrap; }
+  .opts label { font-size:11px; letter-spacing:2px; color:#aab4c5; text-transform:uppercase; display:flex; flex-direction:column; gap:5px; }
+  .opts select { padding:8px; background:#1a1f2b; color:#fff; border:1px solid var(--line); border-radius:4px; font-size:14px; }
+  .panel.wide { width:min(780px, 92vw); }
+  .coins { display:inline-block; font-size:18px; font-weight:900; font-style:normal; color:#ffd54a; background:var(--glass); border:1px solid #ffd54a55; padding:6px 14px; border-radius:20px; margin-left:12px; vertical-align:middle; }
+  #coinBadge { position:fixed; top:22px; right:26px; font-size:22px; }
+  .shopgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px; max-height:46vh; overflow:auto; padding-right:4px; }
+  .car { background:var(--glass); border:2px solid var(--line); border-radius:6px; padding:12px 14px; }
+  .car.eq { border-color:var(--accent); }
+  .car b { font-size:18px; font-style:italic; }
+  .car p { font-size:12px; color:#aab4c5; margin:2px 0 8px; }
+  .stat { display:flex; align-items:center; gap:8px; font-size:11px; color:#cfd6e4; margin:3px 0; }
+  .stat span { width:74px; }
+  .stat div { flex:1; height:6px; background:#ffffff1a; border-radius:3px; overflow:hidden; }
+  .stat div i { display:block; height:100%; background:linear-gradient(90deg,#ffb300,#ff3b30); }
+  .buy { width:100%; margin-top:10px; padding:9px; font-weight:800; border:none; border-radius:4px; cursor:pointer; font-size:14px; }
+  .buy.price { background:#ffd54a; color:#111; } .buy.price:disabled { background:#555; color:#999; cursor:not-allowed; }
+  .buy.use { background:#ffffff22; color:#fff; } .buy.on { background:var(--accent); color:#fff; cursor:default; }
+  .paintgrid { display:flex; gap:10px; flex-wrap:wrap; }
+  .paint { width:130px; background:var(--glass); border:2px solid var(--line); border-radius:6px; padding:10px; text-align:center; font-size:13px; font-weight:700; }
+  .paint.eq { border-color:var(--accent); }
+  .paint .chip { width:46px; height:46px; border-radius:50%; margin:0 auto 6px; box-shadow:0 2px 10px #0008; }
+  .paint .buy { margin-top:6px; padding:6px; font-size:12px; }
+  .reward { font-size:20px; font-weight:900; color:#ffd54a; margin:-8px 0 8px; }
   #loading { position:fixed; inset:0; background:#05070b; display:flex; align-items:center; justify-content:center; font-size:20px; letter-spacing:6px; }
 </style>
 </head>
@@ -98,9 +134,12 @@
 <div id="menu">
   <div class="logo">APEX<span>RIVALS</span></div>
   <div class="logo-sub">Simulateur de course arcade</div>
+  <div id="coinBadge" class="coins"></div>
 
   <div id="pMain" class="panel">
     <button class="btn go" data-go="pSetup">Course rapide</button>
+    <button class="btn" data-go="pMulti">Multijoueur</button>
+    <button class="btn" data-go="pShop">Garage / Boutique</button>
     <button class="btn" data-go="pOptions">Options</button>
     <button class="btn" data-go="pKeys">Commandes</button>
   </div>
@@ -115,6 +154,43 @@
     <div class="row"><div class="label">Difficulté des bots</div><div class="seg" id="segDiff"><button data-v="0">Facile</button><button data-v="1">Normal</button><button data-v="2">Pro</button></div></div>
     <div class="row"><div class="label">Couleur de ta voiture</div><div class="swatches" id="swatches"></div></div>
     <div class="row" style="margin-top:26px"><button class="btn go small" id="btnStart">▶ Lancer la course</button><button class="btn small" data-go="pMain">Retour</button></div>
+  </div>
+
+  <div id="pMulti" class="panel hidden">
+    <h2>Multijoueur</h2>
+    <div class="row"><div class="label">Ton pseudo</div><input id="mpName" class="txt" maxlength="14" placeholder="Pseudo"></div>
+    <div class="row"><div class="label">Couleur de ta voiture</div><div class="swatches" id="swatches2"></div></div>
+    <div class="row"><button class="btn go small" id="btnHost">＋ Créer une partie</button></div>
+    <div class="row"><div class="label">Rejoindre avec le code d'un pote</div>
+      <div style="display:flex;gap:8px;align-items:center"><input id="mpCode" class="txt code" maxlength="5" placeholder="CODE"><button class="btn small" id="btnJoin" style="margin:0">Rejoindre</button></div></div>
+    <div id="mpStatus" class="status"></div>
+    <div class="row"><button class="btn small" data-go="pMain">Retour</button></div>
+  </div>
+
+  <div id="pLobby" class="panel hidden">
+    <h2>Salon multijoueur</h2>
+    <div class="codebox"><span class="label">Code de la partie</span><b id="lobCode">-----</b>
+      <button class="mini" id="btnCopyCode">Copier le code</button><button class="mini" id="btnCopyLink">Copier le lien</button></div>
+    <div class="label" style="margin-top:16px">Joueurs</div><div id="lobPlayers"></div>
+    <div id="lobHostOpts">
+      <div class="opts">
+        <label>Circuit<select id="loTrack"></select></label>
+        <label>Tours<select id="loLaps"></select></label>
+        <label>Bots<select id="loBots"></select></label>
+        <label>Difficulté<select id="loDiff"><option value="0">Facile</option><option value="1">Normal</option><option value="2">Pro</option></select></label>
+      </div>
+      <button class="btn go small" id="btnLobStart">▶ Lancer la course</button>
+    </div>
+    <div id="lobInfo" class="status"></div>
+    <div class="row"><button class="btn small" id="btnLobLeave">Quitter le salon</button></div>
+  </div>
+
+  <div id="pShop" class="panel wide hidden">
+    <h2>Garage <span class="coins" id="shopCoins"></span></h2>
+    <div class="label">Voitures</div><div id="shopCars" class="shopgrid"></div>
+    <div class="label" style="margin-top:14px">Peintures spéciales</div><div id="shopPaints" class="paintgrid"></div>
+    <div class="status" id="shopMsg">Gagne des crédits 💰 en finissant des courses : plus tu finis haut, plus tu gagnes.</div>
+    <div class="row"><button class="btn small" data-go="pMain">Retour</button></div>
   </div>
 
   <div id="pOptions" class="panel hidden">
@@ -167,7 +243,9 @@
 
 <div id="results" class="overlay hidden"><div class="box">
   <h2 id="resTitle">Résultats</h2>
+  <div id="resReward" class="reward"></div>
   <table id="resTable"></table>
+  <div id="resWait" class="status hidden">En attente que l'hôte relance une course…</div>
   <button class="btn small go" id="btnAgain">Rejouer</button>
   <button class="btn small" id="btnMenu">Menu</button>
 </div></div>
@@ -175,6 +253,7 @@
 <div id="loading">CHARGEMENT…</div>
 
 <script src="lib/three.min.js"></script>
+<script src="lib/peerjs.min.js"></script>
 <script src="sounds.js"></script>
 <script src="game.js"></script>
 </body>

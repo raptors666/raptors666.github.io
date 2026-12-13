@@ -5,7 +5,13 @@ Jeu de course de voitures 3D gratuit, jouable directement dans le navigateur.
 **▶ Jouer : https://raptors666.github.io**
 
 - 2 circuits (Vallée Verte, Canyon Rouge), jusqu'à 8 bots, 3 niveaux de difficulté
+- **Multijoueur avec code** : crée une partie, envoie le code (ou le lien) à tes potes, ils te rejoignent
+- **Garage / Boutique** : gagne des crédits en course, achète 5 voitures et des peintures spéciales
 - Drifts, vrais sons de moteur, classement en direct, records sauvegardés
 - Commandes : ZQSD / flèches, Espace = frein à main, C = caméra, R = replacer, Échap = pause. Manette compatible.
 
-Crédits des sons et du moteur 3D : voir [CREDITS.txt](CREDITS.txt).
+## Mettre le site à jour
+- **Depuis le PC** : modifie les fichiers puis double-clique sur `Publier-mise-a-jour.bat`.
+- **Depuis GitHub** : ouvre un fichier sur github.com, clique sur le crayon ✏️, modifie, puis « Commit changes ». Le site se met à jour tout seul en 1 à 2 minutes.
+
+Crédits des sons et librairies : voir [CREDITS.txt](CREDITS.txt).
