@@ -1,0 +1,12 @@
+APEX RIVALS - Crédits
+
+Sons (OpenGameArt.org)
+- Boucles moteur (loop_0..loop_5.wav) : "racing car engine sound loops" par domasx2 - CC0
+  https://opengameart.org/content/racing-car-engine-sound-loops
+- Démarrage moteur (generic_car_startengine.wav) : "Car engine start 01" par looneybits - CC0
+  https://opengameart.org/node/93658
+- Crissement de pneus (tires_squal_loop.wav) : "Car tire squeal skid loop" par qubodup - CC-BY 3.0 (attribution obligatoire)
+  https://opengameart.org/content/car-tire-squeal-skid-loop
+- Bips du départ, chocs, vent et vibrations : générés par le jeu (Web Audio)
+
+Moteur 3D : three.js r149 (licence MIT) - https://threejs.org

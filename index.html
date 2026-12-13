@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>APEX RIVALS — Simulateur de course</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="APEX RIVALS : jeu de course de voitures 3D gratuit, jouable directement dans le navigateur. Affronte jusqu'à 8 bots sur 2 circuits, drifts, vrais sons de moteur. Sans téléchargement.">
+<meta name="keywords" content="jeu de course, jeu de voiture, jeu de course gratuit, jeu navigateur, simulateur de conduite, racing game, apex rivals">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://raptors666.github.io/">
+<link rel="canonical" href="https://raptors666.github.io/">
+<meta property="og:title" content="APEX RIVALS — Jeu de course 3D gratuit dans le navigateur">
+<meta property="og:description" content="Course de voitures 3D contre des bots, 2 circuits, drifts et vrais sons de moteur. Joue gratuitement, sans téléchargement.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏁</text></svg>">
+<style>
+  :root { --accent:#ff3b30; --accent2:#ffb300; --glass:rgba(12,16,24,.72); --line:rgba(255,255,255,.12); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#000; font-family:"Segoe UI",system-ui,sans-serif; color:#fff; user-select:none; }
+  canvas#game { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .hidden { display:none !important; }
+
+  /* ---------- MENU ---------- */
+  #menu { position:fixed; inset:0; display:flex; flex-direction:column; justify-content:center; padding-left:7vw;
+          background:linear-gradient(90deg, rgba(0,0,0,.82) 0%, rgba(0,0,0,.45) 40%, rgba(0,0,0,0) 70%); }
+  .logo { font-size:86px; font-weight:900; font-style:italic; letter-spacing:-2px; line-height:.9;
+          text-shadow:0 6px 30px rgba(0,0,0,.6); }
+  .logo span { color:var(--accent); }
+  .logo-sub { margin:12px 0 44px 4px; letter-spacing:8px; font-size:13px; color:#cfd6e4; text-transform:uppercase; }
+  .panel { width:min(520px, 86vw); }
+  .btn { display:block; width:340px; margin:10px 0; padding:16px 26px; font-size:20px; font-weight:800; letter-spacing:2px; text-transform:uppercase;
+         font-style:italic; color:#fff; background:var(--glass); border:1px solid var(--line); border-left:5px solid var(--accent);
+         cursor:pointer; text-align:left; transition:all .15s; backdrop-filter:blur(6px); clip-path:polygon(0 0,100% 0,94% 100%,0 100%); }
+  .btn:hover, .btn:focus { background:var(--accent); transform:translateX(10px); outline:none; }
+  .btn.small { width:auto; display:inline-block; font-size:15px; padding:12px 26px; margin-right:8px; }
+  .btn.go { background:var(--accent); border-left-color:#fff; }
+  .btn.go:hover { background:#ff5c52; }
+  h2 { font-size:30px; font-style:italic; font-weight:900; margin-bottom:22px; letter-spacing:1px; }
+  .row { margin:16px 0; }
+  .label { font-size:12px; letter-spacing:3px; text-transform:uppercase; color:#aab4c5; margin-bottom:8px; }
+  .cards { display:flex; gap:12px; }
+  .card { flex:1; padding:14px; background:var(--glass); border:2px solid var(--line); cursor:pointer; border-radius:6px; transition:.15s; }
+  .card:hover { border-color:#fff6; }
+  .card.sel { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
+  .card b { display:block; font-size:17px; font-style:italic; }
+  .card small { color:#aab4c5; font-size:12px; }
+  .card canvas { width:100%; height:90px; display:block; margin-bottom:8px; }
+  .seg { display:flex; gap:6px; }
+  .seg button { flex:1; padding:10px; background:var(--glass); color:#fff; border:1px solid var(--line); cursor:pointer; font-weight:700; font-size:14px; border-radius:4px; }
+  .seg button.sel { background:var(--accent); border-color:var(--accent); }
+  .stepper { display:flex; align-items:center; gap:14px; }
+  .stepper button { width:40px; height:40px; font-size:22px; font-weight:900; background:var(--glass); color:#fff; border:1px solid var(--line); cursor:pointer; border-radius:4px; }
+  .stepper button:hover { background:var(--accent); }
+  .stepper .val { font-size:26px; font-weight:900; min-width:40px; text-align:center; }
+  .swatches { display:flex; gap:8px; }
+  .sw { width:36px; height:36px; border-radius:50%; cursor:pointer; border:3px solid transparent; box-shadow:0 2px 8px #0008; }
+  .sw.sel { border-color:#fff; transform:scale(1.15); }
+  .keys { display:grid; grid-template-columns:auto 1fr; gap:10px 22px; background:var(--glass); padding:22px; border-radius:6px; font-size:15px; }
+  kbd { display:inline-block; min-width:28px; padding:3px 8px; margin-right:3px; background:#fff; color:#111; border-radius:4px; font-weight:800; font-size:13px; text-align:center; box-shadow:0 3px 0 #999; }
+  input[type=range] { width:300px; accent-color:var(--accent); }
+  .footer { position:fixed; bottom:16px; left:7vw; font-size:12px; color:#8893a6; }
+
+  /* ---------- HUD ---------- */
+  #hud { position:fixed; inset:0; pointer-events:none; }
+  #hudTL { position:absolute; top:22px; left:26px; }
+  .pos { font-size:72px; font-weight:900; font-style:italic; line-height:1; text-shadow:0 4px 20px #000a; }
+  .pos small { font-size:30px; color:#cfd6e4; }
+  .lap { font-size:22px; font-weight:800; font-style:italic; margin-top:4px; text-shadow:0 2px 8px #000; }
+  .times { margin-top:10px; font-size:15px; font-family:Consolas,monospace; background:var(--glass); padding:10px 14px; border-radius:6px; line-height:1.6; min-width:210px; }
+  .times span { color:#aab4c5; display:inline-block; width:70px; }
+  #board { margin-top:12px; font-size:13px; background:var(--glass); border-radius:6px; padding:6px 0; min-width:210px; }
+  #board div { padding:3px 14px; display:flex; gap:10px; }
+  #board div.me { background:var(--accent); font-weight:800; }
+  #board i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-top:4px; }
+  #board .gap { margin-left:auto; color:#cfd6e4; font-family:Consolas,monospace; }
+  #minimap { position:absolute; top:20px; right:20px; width:230px; height:230px; background:var(--glass); border-radius:50%; border:2px solid var(--line); }
+  #speedo { position:absolute; bottom:16px; right:22px; width:280px; height:280px; }
+  #center { position:absolute; top:28%; width:100%; text-align:center; font-size:150px; font-weight:900; font-style:italic; text-shadow:0 8px 40px #000c; }
+  #msg { position:absolute; top:18%; width:100%; text-align:center; font-size:34px; font-weight:900; font-style:italic; color:var(--accent2); text-shadow:0 3px 18px #000; }
+  #lapflash { position:absolute; top:42%; width:100%; text-align:center; font-size:30px; font-weight:800; font-style:italic; text-shadow:0 3px 18px #000; }
+
+  /* ---------- OVERLAYS ---------- */
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.6); backdrop-filter:blur(5px); display:flex; align-items:center; justify-content:center; }
+  .box { background:rgba(12,16,24,.92); border:1px solid var(--line); border-top:4px solid var(--accent); padding:34px 40px; min-width:420px; border-radius:6px; }
+  table { width:100%; border-collapse:collapse; margin:10px 0 24px; font-size:16px; }
+  td, th { padding:8px 12px; text-align:left; }
+  th { font-size:11px; letter-spacing:2px; color:#aab4c5; text-transform:uppercase; border-bottom:1px solid var(--line); }
+  tr.me td { background:var(--accent); font-weight:800; }
+  td.mono { font-family:Consolas,monospace; }
+  #loading { position:fixed; inset:0; background:#05070b; display:flex; align-items:center; justify-content:center; font-size:20px; letter-spacing:6px; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<noscript><h1>APEX RIVALS — jeu de course de voitures 3D gratuit</h1><p>Active JavaScript pour jouer à ce jeu de course dans ton navigateur.</p></noscript>
+
+<!-- MENU -->
+<div id="menu">
+  <div class="logo">APEX<span>RIVALS</span></div>
+  <div class="logo-sub">Simulateur de course arcade</div>
+
+  <div id="pMain" class="panel">
+    <button class="btn go" data-go="pSetup">Course rapide</button>
+    <button class="btn" data-go="pOptions">Options</button>
+    <button class="btn" data-go="pKeys">Commandes</button>
+  </div>
+
+  <div id="pSetup" class="panel hidden">
+    <h2>Préparer la course</h2>
+    <div class="row"><div class="label">Circuit</div><div class="cards" id="trackCards"></div></div>
+    <div class="row" style="display:flex; gap:40px">
+      <div><div class="label">Adversaires</div><div class="stepper"><button data-step="bots:-1">−</button><div class="val" id="vBots"></div><button data-step="bots:1">+</button></div></div>
+      <div><div class="label">Tours</div><div class="stepper"><button data-step="laps:-1">−</button><div class="val" id="vLaps"></div><button data-step="laps:1">+</button></div></div>
+    </div>
+    <div class="row"><div class="label">Difficulté des bots</div><div class="seg" id="segDiff"><button data-v="0">Facile</button><button data-v="1">Normal</button><button data-v="2">Pro</button></div></div>
+    <div class="row"><div class="label">Couleur de ta voiture</div><div class="swatches" id="swatches"></div></div>
+    <div class="row" style="margin-top:26px"><button class="btn go small" id="btnStart">▶ Lancer la course</button><button class="btn small" data-go="pMain">Retour</button></div>
+  </div>
+
+  <div id="pOptions" class="panel hidden">
+    <h2>Options</h2>
+    <div class="row"><div class="label">Volume général</div><input type="range" id="optVol" min="0" max="1" step="0.05"></div>
+    <div class="row"><div class="label">Graphismes</div><div class="seg" id="segQual" style="width:300px"><button data-v="low">Rapide</button><button data-v="high">Ultra</button></div></div>
+    <div class="row"><div class="label">Caméra par défaut</div><div class="seg" id="segCam" style="width:300px"><button data-v="0">Poursuite</button><button data-v="1">Capot</button></div></div>
+    <div class="row"><button class="btn small" data-go="pMain">Retour</button></div>
+  </div>
+
+  <div id="pKeys" class="panel hidden">
+    <h2>Commandes</h2>
+    <div class="keys">
+      <div><kbd>Z</kbd><kbd>↑</kbd></div><div>Accélérer</div>
+      <div><kbd>S</kbd><kbd>↓</kbd></div><div>Freiner / marche arrière</div>
+      <div><kbd>Q</kbd><kbd>D</kbd><kbd>←</kbd><kbd>→</kbd></div><div>Tourner</div>
+      <div><kbd>Espace</kbd></div><div>Frein à main (drift)</div>
+      <div><kbd>C</kbd></div><div>Changer de caméra</div>
+      <div><kbd>R</kbd></div><div>Se replacer sur la piste</div>
+      <div><kbd>M</kbd></div><div>Couper le son</div>
+      <div><kbd>Échap</kbd></div><div>Pause</div>
+      <div>🎮 Manette</div><div>RT accélère, LT freine, stick gauche, A = frein à main</div>
+    </div>
+    <div class="row"><button class="btn small" data-go="pMain">Retour</button></div>
+  </div>
+  <div class="footer">Sons : OpenGameArt.org — domasx2, qubodup et autres (voir CREDITS.txt) · Moteur 3D : three.js</div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="hudTL">
+    <div class="pos" id="hPos">1<small>/6</small></div>
+    <div class="lap" id="hLap">TOUR 1/3</div>
+    <div class="times"><div><span>Temps</span><b id="hTime">0:00.000</b></div><div><span>Tour</span><b id="hLapTime">0:00.000</b></div><div><span>Record</span><b id="hBest">--</b></div></div>
+    <div id="board"></div>
+  </div>
+  <canvas id="minimap" width="460" height="460"></canvas>
+  <canvas id="speedo" width="560" height="560"></canvas>
+  <div id="center"></div>
+  <div id="msg"></div>
+  <div id="lapflash"></div>
+</div>
+
+<div id="pause" class="overlay hidden"><div class="box">
+  <h2>Pause</h2>
+  <button class="btn" id="btnResume">Reprendre</button>
+  <button class="btn" id="btnRestart">Recommencer</button>
+  <button class="btn" id="btnQuit">Menu principal</button>
+</div></div>
+
+<div id="results" class="overlay hidden"><div class="box">
+  <h2 id="resTitle">Résultats</h2>
+  <table id="resTable"></table>
+  <button class="btn small go" id="btnAgain">Rejouer</button>
+  <button class="btn small" id="btnMenu">Menu</button>
+</div></div>
+
+<div id="loading">CHARGEMENT…</div>
+
+<script src="lib/three.min.js"></script>
+<script src="sounds.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
