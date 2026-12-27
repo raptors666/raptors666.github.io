@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mon Cloud</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https: http://localhost:*; img-src data: https: http://localhost:*; media-src https: http://localhost:*; frame-src https: http://localhost:*; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<noscript>Ce site a besoin de JavaScript.</noscript>
+
+<main id="setup" class="card" hidden>
+  <h1>☁️ Mon Cloud</h1>
+  <p>Le site est en ligne, mais il n'est pas encore relié à son espace de stockage.</p>
+  <p>Il reste à remplir <code>cloud/config.js</code> : les étapes sont dans <code>cloud/README.md</code>.</p>
+</main>
+
+<main id="auth" class="card" hidden>
+  <h1>☁️ Mon Cloud</h1>
+  <p id="authIntro" class="muted"></p>
+  <form id="authForm">
+    <label id="emailRow">E-mail <input id="email" type="email" autocomplete="username" required></label>
+    <label id="passRow">Mot de passe <input id="pass" type="password" required></label>
+    <label id="pass2Row">Confirme le mot de passe <input id="pass2" type="password" autocomplete="new-password"></label>
+    <p id="authMsg" role="alert"></p>
+    <button id="authSubmit" class="primary"></button>
+  </form>
+  <div class="links">
+    <button type="button" class="link" data-mode="login">J'ai déjà un compte</button>
+    <button type="button" class="link" data-mode="signup">Créer un compte</button>
+    <button type="button" class="link" data-mode="forgot">Mot de passe oublié ?</button>
+  </div>
+</main>
+
+<div id="app" hidden>
+  <header>
+    <strong class="brand">☁️ Mon Cloud</strong>
+    <span id="who" class="muted"></span>
+    <button id="changePass">Mot de passe</button>
+    <button id="logout">Se déconnecter</button>
+  </header>
+  <main>
+    <div class="toolbar">
+      <button id="uploadBtn" class="primary">⬆ Envoyer des fichiers</button>
+      <button id="newFolder">📁 Nouveau dossier</button>
+      <input id="search" type="search" placeholder="Filtrer ce dossier…" aria-label="Filtrer ce dossier">
+      <input id="picker" type="file" multiple hidden>
+    </div>
+    <nav id="crumbs" aria-label="Chemin"></nav>
+    <p id="listMsg" role="status"></p>
+    <ul id="list"></ul>
+    <p class="muted hint">Tu peux aussi glisser-déposer des fichiers ici. 50 Mo maximum par fichier.</p>
+  </main>
+  <section id="uploads" aria-label="Envois" hidden>
+    <div class="uphead"><strong>Envois</strong><button id="closeUploads" aria-label="Fermer la liste des envois">✕</button></div>
+    <ul id="upList"></ul>
+  </section>
+  <div id="drop" hidden>Lâche tes fichiers ici</div>
+</div>
+
+<dialog id="ask">
+  <form method="dialog">
+    <h2 id="askTitle"></h2>
+    <p id="askText"></p>
+    <input id="askInput" autocomplete="off">
+    <div class="actions">
+      <button type="button" id="askCancel">Annuler</button>
+      <button id="askOk" class="primary"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="viewer">
+  <div class="uphead"><strong id="viewName"></strong><button id="viewClose" aria-label="Fermer l'aperçu">✕</button></div>
+  <div id="viewBody"></div>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+<script src="lib/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
