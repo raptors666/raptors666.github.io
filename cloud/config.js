@@ -1,7 +1,7 @@
-// Réglages du cloud : colle ici les 2 valeurs de ton projet Supabase
+// Réglages du cloud : les 2 valeurs du projet Supabase
 // (elles sont prévues pour être publiques, voir cloud/README.md).
 // Ne mets JAMAIS ici une clé "secret" ou "service_role".
 window.CLOUD_CONFIG = {
-  url: '',   // ex. 'https://abcdefgh.supabase.co'
-  key: '',   // ex. 'sb_publishable_...' (ou l'ancienne clé "anon")
+  url: 'https://jqqzwjvhhrvzinbujgym.supabase.co',
+  key: 'sb_publishable_N1CrMSFI97PFKsY_4Aj7xA_SzOjBpqy',
 };
