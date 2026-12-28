@@ -14,6 +14,9 @@ Jeu de course de voitures 3D gratuit, jouable directement dans le navigateur.
 - **Depuis le PC** : modifie les fichiers puis double-clique sur `Publier-mise-a-jour.bat`.
 - **Depuis GitHub** : ouvre un fichier sur github.com, clique sur le crayon ✏️, modifie, puis « Commit changes ». Le site se met à jour tout seul en 1 à 2 minutes.
 
+## Le Manoir du Comte 🧟
+Jeu de zombies en VR (Meta Quest 3S) et sur PC, seul ou à deux : https://raptors666.github.io/manoir/ (détails : [manoir/README.md](manoir/README.md)).
+
 ## Mon Cloud ☁️
 Le dossier `cloud/` contient un site de stockage de fichiers avec comptes : https://raptors666.github.io/cloud/ (installation : [cloud/README.md](cloud/README.md)).
 

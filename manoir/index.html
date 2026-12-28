@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le Manoir du Comte</title>
+<meta name="description" content="Jeu de zombies en VR dans un manoir hanté : seul ou à deux, casque et PC.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230b0d14'/><circle cx='11' cy='15' r='4' fill='%23ff8a1c'/><circle cx='21' cy='15' r='4' fill='%23ff8a1c'/></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="viseur"></div><div id="degats"></div>
+  <div id="haut"><b id="hNiv"></b><span id="hVague"></span></div>
+  <div id="boss" hidden><span>Le Comte</span><i><u></u></i></div>
+  <div id="vie"><span>Vie</span><i><u></u></i><b></b></div>
+  <div id="ami" hidden><span>Coéquipier</span><i><u></u></i></div>
+  <div id="arme"><b></b><span>Énergie</span></div>
+  <div id="msg" role="status"></div><div id="codeHud"></div>
+</div>
+<main id="menu">
+  <h1>Le Manoir <em>du Comte</em></h1>
+  <section id="charge"><p id="chargeTxt">Ouverture du manoir…</p><progress id="chargeBar" max="1" value="0"></progress></section>
+  <section id="accueil" hidden>
+    <div class="regl"><label>Commencer au <select id="niv"></select></label>
+    <label>Difficulté <select id="diff"><option value="facile">Facile</option><option value="normal" selected>Normal</option><option value="cauchemar">Cauchemar</option></select></label></div>
+    <button id="bSolo" class="p">Jouer seul</button>
+    <button id="bCreer">Créer une partie à deux</button>
+    <form id="fRej"><input id="code" maxlength="4" size="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Code de la partie"><button id="bRej">Rejoindre</button><button id="bVoir" type="button">Regarder</button></form>
+    <p id="info" role="status"></p>
+    <details><summary>Commandes</summary>
+      <p><b>Casque</b> : gâchette = rafale de 4, bouton latéral = recharger, joystick gauche = marcher, joystick droit = tourner, joystick droit vers l'avant = se téléporter, X ou Y = lampe. La gâchette de l'autre main change le blaster de main.</p>
+      <p><b>PC</b> : ZQSD ou WASD = marcher, souris = viser, clic = rafale de 4, R = recharger, Maj = courir, F = lampe, Échap = pause.</p>
+      <p>Corps : 4 balles. Tête : 2 balles.</p></details>
+  </section>
+  <section id="pret" hidden>
+    <p id="codeBloc" hidden>Code de la partie <strong id="codeTxt"></strong><small>Ton ami ouvre la même page, tape ce code, puis «&nbsp;Rejoindre&nbsp;» ou «&nbsp;Regarder&nbsp;».</small></p>
+    <button id="bVR" class="p" hidden>Entrer en VR</button>
+    <button id="bEcran">Jouer sur cet écran</button>
+    <button id="bRetour" class="t">Retour au menu</button>
+  </section>
+</main>
+<script src="lib/peerjs.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
