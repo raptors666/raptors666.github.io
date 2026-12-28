@@ -27,7 +27,7 @@ export class Partie {
   etat(z, c) { z.c = c; z.sn = (z.sn + 1) % 100; z.tc = 0; z.fait = false; }
   apparaitre(n = 1, piece = this.niveau, pres = 4.5) {
     for (let i = 0; i < n; i++) {
-      const V = this.vivants(), N = NIVEAUX[this.niveau], p = this.m.pointLibre(piece, V, pres, 13), z = this.creer(Math.random() * 3 | 0, p.x, p.z);
+      const V = this.vivants(), N = NIVEAUX[this.niveau], p = this.m.pointLibre(piece, V, pres, 13), z = this.creer([0, 1, 2, 4, 5][Math.random() * 5 | 0], p.x, p.z);
       z.cours = Math.random() < N.course; z.v = z.cours ? alea(2.1, 2.7) : N.vit * alea(.85, 1.25); const c = this.proche(z); if (c) z.rot = Math.atan2(c.x - z.x, c.z - z.z); this.em({ e: 'sortie', p: [p.x, p.z] });
     }
   }

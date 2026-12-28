@@ -362,7 +362,7 @@ def assemble():
         w=max(1.,lib[n].bound_box if False else max(abs(v.co.x) for v in lib[n].vertices)*2.2); x+=w/2; o=obj(lib[n],B,(x-40,-14,3 if n.startswith(('lustre','grand_lustre','torche','tableau')) else 0)); x+=w/2+.5; o.asset_mark()
     Pj=bpy.data.collections.new('Personnages'); sc.collection.children.link(Pj); A=bpy.data.collections.new('Blaster_et_equipement'); sc.collection.children.link(A)
     ch=sys.argv[4]
-    for k,n in enumerate(['majordome','servante','jardinier','comte']):
+    for k,n in enumerate(['majordome','servante','jardinier','comte','errant','creature']):
         with bpy.data.libraries.load(f'{ch}/{n}.blend') as (s,d): d.objects=s.objects; d.actions=s.actions if n in('majordome','comte') else []
         for o in d.objects:
             Pj.objects.link(o)

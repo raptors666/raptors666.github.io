@@ -98,7 +98,7 @@ function appliquer(e) {
     case 'finboule': fx.finBoule(e.id, q => sons.jouer('explosion', q, 1)); break;
     case 'perdu': message('Le manoir vous a eus', 'Le niveau recommence…', 4.6); sons.musique('rien'); sons.jouer('defaite', null, .8, 0); break;
     case 'gagne': message('Le Comte est vaincu !', 'Le manoir est libre', 9); sons.musique('rien'); setTimeout(() => sons.jouer('victoire', null, .9, 0), 1600); break;
-    case 'tir': if (e.id !== moiId) { const o = vec(e.o), d = vec(e.d); fx.tirer(o, d, false, e.id); sons.jouer('tir', o, .55); } break;
+    case 'tir': if (e.id !== moiId) { const o = vec(e.o), d = vec(e.d); fx.tirer(o, d, false, e.id); if (e.r) sons.jouer(e.r === 2 ? 'rafale' : 'tir', o, .42, .03); } break;
   }
 }
 // ---------- reseau ----------
@@ -112,7 +112,7 @@ net.recu = (d, id) => {
     else if (d.k === 'pret') { if (partie && !partie.j.has(id)) { partie.joueur(id, attente.get(id)); const j = partie.j.get(id); j.x = camPos().x; j.z = camPos().z; } if (partie) net.envoyer({ k: 'e', e: { e: 'place', n: partie.niveau } }, id); if (etat === 'jeu') message(attente.get(id) ? 'Quelqu’un regarde la partie' : 'Ton ami est arrivé', '', 3); }
     else if (d.k === 'p') { vuA.set(id, T); if (partie && attente.has(id) && !partie.j.has(id)) { partie.joueur(id); message('Ton ami est de retour', '', 2); } const j = partie?.j.get(id); if (j && !j.spec) { j.x = d.p[0]; j.y = d.p[1]; j.z = d.p[2]; allie(id, d.p, d.f); } }
     else if (d.k === 'h') partie?.touche(d.id, d.z, id); else if (d.k === 'x') partie?.detruireBoule(d.id);
-    else if (d.k === 'tir') { const e = { e: 'tir', id, o: d.o, d: d.d }; appliquer(e); for (const c of net.cons.keys()) if (c !== id) net.envoyer({ k: 'e', e }, c); }
+    else if (d.k === 'tir') { const e = { e: 'tir', id, o: d.o, d: d.d, r: d.r }; appliquer(e); for (const c of net.cons.keys()) if (c !== id) net.envoyer({ k: 'e', e }, c); }
     return;
   }
   if (d.k === 'moi') moiId = d.id; else if (d.k === 'e') { if (etat !== 'menu') appliquer(d.e); }
@@ -134,24 +134,27 @@ function reseau(dt) {
   else if (net.role === 'invite' && !spec) net.envoyer({ k: 'p', p: maPose(), f: +torche });
 }
 // ---------- entrees PC ----------
-const touches = new Set(); let lacet = 0, tangage = 0, feu = false, feuAvant = false, torche = true, camSpec = 0;
+const touches = new Set(); let lacet = 0, tangage = 0, feu = false, clic = false, torche = true, camSpec = 0;
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || etat !== 'jeu') return; touches.add(e.code); if (e.code === 'KeyR') recharger(); if (e.code === 'KeyF') torche = !torche; if (e.code === 'KeyC' && spec) camSpec ^= 1; if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); });
 addEventListener('keyup', e => touches.delete(e.code)); addEventListener('blur', () => { touches.clear(); feu = false; });
 addEventListener('mousemove', e => { if (etat !== 'jeu' || vr || !document.pointerLockElement) return; lacet -= e.movementX * .0021; tangage = Math.max(-1.45, Math.min(1.45, tangage - e.movementY * .0021)); });
-$('c').addEventListener('mousedown', e => { if (etat !== 'jeu' || vr || spec) return; if (!document.pointerLockElement && !P.has('test')) { $('c').requestPointerLock?.(); return; } if (e.button === 0) feu = true; }); addEventListener('mouseup', () => { feu = false; });
-// ---------- tir : 4 balles par rafale ----------
+$('c').addEventListener('mousedown', e => { if (etat !== 'jeu' || vr || spec) return; if (!document.pointerLockElement && !P.has('test')) { $('c').requestPointerLock?.(); return; } if (e.button === 0) feu = clic = true; }); addEventListener('mouseup', () => { feu = false; });
+// ---------- tir : un clic = 1 balle ; gachette maintenue = rafales de 4 ----------
+const MAINTIEN = .2, PAS_RAFALE = .0875; // cale sur les impulsions du son de rafale
 const v1 = new V3(), v2 = new V3(), v3 = new V3(), v4 = new V3(), q1 = new Q4(), q2 = new Q4(), AV = new V3(0, 0, -1), camPos = () => cam.getWorldPosition(new V3());
-let mun = 40, rafale = 0, tBalle = 0, tRafale = 0, tRech = 0, recul = 0, rouge = 0, secousse = 0;
+let mun = 40, rafale = 0, tBalle = 0, tRafale = 0, tTenu = 0, appui = false, premier = 0, tRech = 0, recul = 0, rouge = 0, secousse = 0;
 function vibrer(cote, f, ms) { if (!vr) return; for (const s of R.xr.getSession()?.inputSources || []) if (s.handedness === (cote ? 'right' : 'left')) { const g = s.gamepad; (g?.hapticActuators?.[0])?.pulse?.(f, ms); } }
 function recharger() { if (tRech > 0 || mun === 40 || rafale) return; tRech = 1.25; sons.jouer('recharge', null, .6, 0); vibrer(+droite, .3, 60); }
-function detente() { if (bas || spec || tRafale > 0 || rafale || tRech > 0) return; if (mun < 4) { sons.jouer('vide', null, .6); recharger(); return; } rafale = 4; tBalle = 0; tRafale = .46; }
+function detente(n) { if (bas || spec || rafale || tRech > 0) return; if (mun < 1) { sons.jouer('vide', null, .6); recharger(); return; } rafale = Math.min(n, mun); premier = n > 1 ? 2 : 1; tBalle = 0; tRafale = n > 1 ? .5 : .12; }
 function gachettes(dt) {
+  if (etat !== 'jeu') feu = clic = false;
   tRafale -= dt; if (tRech > 0 && (tRech -= dt) <= 0) { mun = 40; vibrer(+droite, .6, 40); } if (bas) rafale = 0;
+  if (clic || (feu && !appui)) { clic = false; tTenu = 0; if (!rafale) detente(1); } else if (feu) { tTenu += dt; if (tTenu >= MAINTIEN && tRafale <= 0) detente(4); } appui = feu;
   if (rafale && (tBalle -= dt) <= 0) {
-    rafale--; mun--; tBalle += .07; recul = 1; arme.updateWorldMatrix(true, false); const o = v1.set(0, .062, -.27).applyMatrix4(arme.matrixWorld).clone(), d = AV.clone().applyQuaternion(arme.getWorldQuaternion(q1));
+    rafale--; mun--; tBalle += PAS_RAFALE; recul = 1; arme.updateWorldMatrix(true, false); const o = v1.set(0, .062, -.27).applyMatrix4(arme.matrixWorld).clone(), d = AV.clone().applyQuaternion(arme.getWorldQuaternion(q1));
     if (!vr) { cam.getWorldDirection(d); const p = camPos(); let L = monde.rayon(p, d, 40); for (const v of vues.values()) { if (mort(v.c)) continue; const h = v.corps.toucher(p, d, L); if (h) L = Math.min(L, h.t); } d.multiplyScalar(Math.max(L, 1)).add(p).sub(o).normalize(); }
-    fx.tirer(o, d, true, moiId); sons.jouer('tir', vr ? o : null, vr ? .8 : .4, .05); vibrer(+droite, .75, 35); if (net.role === 'hote') net.envoyer({ k: 'e', e: { e: 'tir', id: 0, o: arrondi(o), d: arrondi(d) } }); else if (net.role === 'invite') net.envoyer({ k: 'tir', o: arrondi(o), d: arrondi(d) });
-    if (!rafale && mun < 4) setTimeout(recharger, 160);
+    fx.tirer(o, d, true, moiId); const son = premier; premier = 0; if (son) sons.jouer(son === 2 ? 'rafale' : 'tir', vr ? o : null, vr ? .6 : .35, .02); vibrer(+droite, .75, 35); if (net.role === 'hote') net.envoyer({ k: 'e', e: { e: 'tir', id: 0, o: arrondi(o), d: arrondi(d), r: son } }); else if (net.role === 'invite') net.envoyer({ k: 'tir', o: arrondi(o), d: arrondi(d), r: son });
+    if (!rafale && mun < 1) setTimeout(recharger, 160);
   }
 }
 const arrondi = v => v.toArray().map(q => Math.round(q * 1000) / 1000);
@@ -167,13 +170,13 @@ let touchT = 0;
 // ---------- VR (manettes Touch Plus) ----------
 let tourne = false, vise = false, baisse = false, sprint = false; const prec = {};
 function entreesVR(dt) {
-  const s = R.xr.getSession(); if (!s) return; const cs = {}; s.inputSources.forEach((src) => { if (src.gamepad && src.handedness !== 'none') cs[src.handedness] = src; });
+  feu = false; const s = R.xr.getSession(); if (!s) return; const cs = {}; s.inputSources.forEach((src) => { if (src.gamepad && src.handedness !== 'none') cs[src.handedness] = src; });
   const f = R.xr.getFrame(), ref = R.xr.getReferenceSpace(); if (!f || !ref) return; let mx = 0, my = 0;
   for (const h of ['left', 'right']) {
     const src = cs[h], m = h === 'right' ? mainD : mainG; if (!src) { m.visible = false; continue; }
     const g = src.gripSpace && f.getPose(src.gripSpace, ref), r = f.getPose(src.targetRaySpace, ref); if (g && r) { m.visible = true; const p = g.transform.position, o = r.transform.orientation; m.position.set(p.x, p.y, p.z); m.quaternion.set(o.x, o.y, o.z, o.w); }
     const G = src.gamepad, B = i => (G.buttons[i]?.value ?? 0) > .5, front = (i) => { const k = h + i, v = B(i), a = prec[k]; prec[k] = v; return v && !a; }, tient = (h === 'right') === droite;
-    if (front(0)) { if (partie?.phase === 'gagne' && partie.t > 6) { partie.commencer(0); continue; } if (tient) detente(); else droite = h === 'right'; } else if (tient && B(0)) detente();
+    if (front(0)) { if (partie?.phase === 'gagne' && partie.t > 6) { partie.commencer(0); continue; } if (tient) clic = true; else droite = h === 'right'; } if (tient) feu = B(0) && etat === 'jeu';
     if (front(1)) recharger(); const b4 = front(4), b5 = front(5); if (b4 || b5) { if (h === 'left') torche = !torche; else recharger(); }
     const ax = G.axes[2] ?? 0, ay = G.axes[3] ?? 0;
     if (h === 'left') { if (front(3)) sprint = !sprint; mx = Math.abs(ax) > .15 ? ax : 0; my = Math.abs(ay) > .15 ? ay : 0; if (!mx && !my) sprint = false; }
@@ -194,11 +197,11 @@ function entreesPC(dt) {
   const t = c => touches.has(c); let x = (t('KeyD') || t('ArrowRight')) - (t('KeyA') || t('ArrowLeft')), z = (t('KeyS') || t('ArrowDown')) - (t('KeyW') || t('ArrowUp')); const n = Math.hypot(x, z);
   if (n && !bas) { const v = (t('ShiftLeft') || t('ShiftRight') ? 4 : 2.6) * dt / n, c = Math.cos(lacet), s = Math.sin(lacet); monde.glisser(rig.position, (x * c + z * s) * v, (z * c - x * s) * v, .25); marche(v * n / n); bob += v * 5.2; }
   hauteur += ((bas ? .45 : 1.68) - hauteur) * Math.min(1, dt * 6); cam.position.set(0, hauteur + Math.sin(bob) * .022, 0); cam.rotation.set(tangage, lacet, 0); if (secousse > 0) { cam.position.x += (Math.random() - .5) * secousse * .12; cam.position.y += (Math.random() - .5) * secousse * .12; }
-  if (feu) detente(); cam.updateMatrix(); const b = tRech > 0 ? Math.sin(Math.min(1, tRech / 1.25) * Math.PI) : 0;
+  cam.updateMatrix(); const b = tRech > 0 ? Math.sin(Math.min(1, tRech / 1.25) * Math.PI) : 0;
   v1.set(.155 + Math.cos(bob * .5) * .005, -.165 - Math.abs(Math.sin(bob * .5)) * .008 - b * .12, -.36 + recul * .035).applyMatrix4(cam.matrix); arme.position.copy(v1); arme.quaternion.copy(cam.quaternion).multiply(q1.setFromEuler(new THREE.Euler(.02 + recul * .07 - b * .7, .05, 0))); mainD.position.copy(arme.position); mainD.quaternion.copy(arme.quaternion); mainD.visible = arme.visible = !bas; mainG.visible = false;
 }
 // ---------- vues des zombies ----------
-const vues = new Map(), libres = [[], [], [], []], ANIM = { [C.SORTIE]: 'sortie', [C.MARCHE]: 'marche', [C.COURSE]: 'course', [C.ATTAQUE]: 'attaque', [C.TOUCHE]: 'touche', [C.MORT_AV]: 'mort_avant', [C.MORT_AR]: 'mort_arriere', [C.MORT_TETE]: 'mort_arriere', [C.ATTENTE]: 'attente', [C.TIR]: 'tir', [C.RUGIT]: 'rugit', [C.MORT_BOSS]: 'mort' };
+const vues = new Map(), libres = [[], [], [], [], [], []], ANIM = { [C.SORTIE]: 'sortie', [C.MARCHE]: 'marche', [C.COURSE]: 'course', [C.ATTAQUE]: 'attaque', [C.TOUCHE]: 'touche', [C.MORT_AV]: 'mort_avant', [C.MORT_AR]: 'mort_arriere', [C.MORT_TETE]: 'mort_arriere', [C.ATTENTE]: 'attente', [C.TIR]: 'tir', [C.RUGIT]: 'rugit', [C.MORT_BOSS]: 'mort' };
 function libererVue(v) { scene.remove(v.corps.racine); libres[v.type].push(v.corps); }
 function vuesMaj(dt, L) {
   const vus = new Set(), k = net.role === 'invite' ? Math.min(1, dt * 11) : 1;

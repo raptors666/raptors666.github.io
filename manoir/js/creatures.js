@@ -2,19 +2,19 @@
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { gltf, texture, matDyn, HQ } from './monde.js';
-export const TYPES = ['majordome', 'servante', 'jardinier', 'comte'];
+export const TYPES = ['majordome', 'servante', 'jardinier', 'comte', 'errant', 'creature']; // les deux derniers : modeles Sketchfab adaptes, sans carte normale pour errant
 const M = {}; const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3();
 export async function chargerCreatures(maj) {
   await Promise.all(TYPES.map(async (n, i) => {
-    const [g, c, no] = await Promise.all([gltf.loadAsync(`assets/${n}.glb`), texture(`assets/tex/${n}_couleur.jpg`), texture(`assets/tex/${n}_normal.jpg`, false)]);
-    const mat = matDyn({ map: c, normalMap: no, normalScale: new THREE.Vector2(1, -1) }, i === 3 ? .55 : .7), yeux = new THREE.MeshBasicMaterial({ color: i === 3 ? 0x59ff7a : 0xff8a1c, fog: false });
+    const [g, c, no] = await Promise.all([gltf.loadAsync(`assets/${n}.glb`), texture(`assets/tex/${n}_couleur.jpg`), n === 'errant' ? null : texture(`assets/tex/${n}_normal.jpg`, false)]);
+    const mat = matDyn(no ? { map: c, normalMap: no, normalScale: new THREE.Vector2(1, i > 3 ? 1 : -1) } : { map: c }, i === 3 ? .55 : .7), yeux = new THREE.MeshBasicMaterial({ color: i === 3 ? 0x59ff7a : 0xff8a1c, fog: false });
     g.scene.updateMatrixWorld(true);
     g.scene.traverse(o => { if (o.isMesh) { const y = o.material.name.startsWith('yeux'); o.material = y ? yeux : mat; o.castShadow = HQ && !y; o.receiveShadow = HQ; o.computeBoundingSphere?.(); if (o.boundingSphere) o.boundingSphere.radius *= 1.7; } });
     for (const a of g.animations) a.tracks = a.tracks.filter(t => t.name.endsWith('.quaternion') || t.name === 'hips.position');
     const pt = (b, x, y, z) => { const o = g.scene.getObjectByName(b); return new THREE.Vector3(x, y, z).applyMatrix4(o.matrixWorld.clone().invert()); };
     M[n] = { scene: g.scene, clips: g.animations, tete: pt('head', 0, 1.68, .02), coeur: pt('chest', 0, 1.27, .08), cou: pt('chest', 0, 1.42, 0) }; maj();
   }));
-  M.servante.clips = M.jardinier.clips = M.majordome.clips;
+  M.servante.clips = M.jardinier.clips = M.errant.clips = M.creature.clips = M.majordome.clips;
 }
 const UNE = new Set(['attaque', 'touche', 'mort_arriere', 'mort_avant', 'mort', 'sortie', 'tir', 'rugit']);
 export class Corps {

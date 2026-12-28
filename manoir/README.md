@@ -11,7 +11,7 @@ Jeu de zombies en réalité virtuelle (Meta Quest 3S) et sur PC, seul ou à deux
 
 | Manette | Action |
 |---|---|
-| Gâchette | rafale de 4 rayons |
+| Gâchette | un appui : un tir ; maintenue : rafales de 4 |
 | Bouton latéral, A ou B | recharger |
 | Joystick gauche | marcher (clic : courir) |
 | Joystick droit | tourner ; vers l'avant puis relâcher : se téléporter |
@@ -23,7 +23,7 @@ Celui qui crée la partie donne son code à 4 lettres. Sur le PC, ouvre la même
 - **Rejoindre** : il joue avec toi ;
 - **Regarder** : le PC affiche ce que voit le joueur dans le casque (touche C : caméra extérieure).
 
-PC : ZQSD ou WASD pour marcher, souris pour viser, clic pour tirer, R pour recharger, Maj pour courir, F pour la lampe.
+PC : ZQSD ou WASD pour marcher, souris pour viser, clic pour un tir (maintenu : rafales de 4), R pour recharger, Maj pour courir, F pour la lampe.
 
 ## Règles
 - Zombie : 4 balles dans le corps ou 2 dans la tête.
@@ -31,9 +31,14 @@ PC : ZQSD ou WASD pour marcher, souris pour viser, clic pour tirer, R pour recha
 - Le Comte : vise la tête ou le cœur vert (dégâts doublés). Ses boules vertes se détruisent en leur tirant dessus.
 
 ## Blender
-- `blender/manoir_complet.blend` : tout le manoir meublé, les 3 zombies et le boss animés, le blaster et les objets.
+- `blender/manoir_complet.blend` : tout le manoir meublé, les 5 zombies et le boss animés, le blaster et les objets.
 - `blender/references/` : images de référence générées avant la modélisation.
 - `blender/scripts/` : scripts Python qui construisent les modèles, les textures, les lumières et les sons.
 
 ## Crédits
-Modèles, textures et sons créés pour ce jeu. Moteur 3D : three.js r188 (MIT). Réseau : PeerJS 1.5.5 (MIT), serveur public 0.peerjs.com.
+Modèles, textures et sons créés pour ce jeu, sauf :
+- « Zombie (Game Ready / LowPoly / PSX / PS2) » de xqspx, https://sketchfab.com/3d-models/zombie-game-ready-lowpoly-psx-ps2-9a1ea69da99843c2b9e3c1821e6728c0, CC BY 4.0, adapté au squelette du jeu ;
+- « zombi » de stasbelyk13, https://sketchfab.com/3d-models/zombi-bf2562338f7a40be800623c3af7f7c99, CC BY 4.0, adapté, allégé et éclairci ;
+- sons du blaster : fichiers « blaster 2 » (freesound_community) et « blaster fx » (soundreality), raccourcis.
+
+ Moteur 3D : three.js r188 (MIT). Réseau : PeerJS 1.5.5 (MIT), serveur public 0.peerjs.com.
