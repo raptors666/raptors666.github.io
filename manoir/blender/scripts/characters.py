@@ -1,6 +1,6 @@
 """Zombies, boss et gants : volumes sculptes par champs de distance (SDF), convertis en
 maillages Blender (decimation, UV, armature, poids, animations) + textures 'bakees' par texel.
-Usage : python characters.py <majordome|servante|jardinier|comte|gants> <dossier_sortie>"""
+Usage : python characters.py <majordome|servante|jardinier|naufrage|comte|gants> <dossier_sortie>"""
 import sys, os, math, time
 import numpy as np
 from scipy.ndimage import map_coordinates, distance_transform_edt
@@ -48,7 +48,7 @@ def mir(P):
     Q=P.copy(); Q[:,0]=np.abs(Q[:,0]); return Q
 
 BOSS = NAME=='comte'; W={'servante':.86,'jardinier':1.22,'comte':1.32}.get(NAME,1.)
-FAT = NAME=='jardinier'; FEM = NAME=='servante'
+NAU = NAME=='naufrage'; FAT = NAME=='jardinier'; FEM = NAME=='servante'
 SH=.185*(1.22 if BOSS else 1.04 if FAT else .9 if FEM else 1)
 # articulations (cote gauche, x>0) - memes proportions pour partager les animations
 J=dict(hips=(0,0,.95),spine=(0,.0,1.08),chest=(0,.01,1.25),neck=(0,.015,1.47),head=(0,0,1.57),top=(0,-.01,1.82),
@@ -131,7 +131,7 @@ def scene(P):
     rib=np.abs(((z-1.12+.28*ax)*26)%1-.5)*2
     wound=ss(.60,.68,fbm(P,(6,6,6),2,21.))
     skin=skin+.0035*wound+.0022*(fine-.5)+.003*(f2-.5)
-    if BOSS: # cage thoracique ouverte et coeur lumineux
+    if BOSS or NAU: # cage thoracique ouverte et coeur lumineux
         op=ell(P,(0,-.13,1.27),(.105,.10,.135)); skin=sub(skin,op,.015)
         r=np.full(len(P),9.,np.float32)
         for i in range(5):
@@ -139,7 +139,7 @@ def scene(P):
         r=np.maximum(r,.012-ax*1.+0*z); r=np.maximum(r,y-.03)
     ncut=np.maximum(z-1.54,.074*(1.12 if BOSS else 1)-np.hypot(x,y-.012)+.3*np.clip(1.44-z,0,1)*0)
     out=[('skin',skin),('teeth',teeth(P)),('claw',cl)]
-    if BOSS: out+= [('bone',r),('core',ell(P,(0,-.065,1.27),(.05,.04,.065))-.004*np.sin(z*110)*np.sin(x*110))]
+    if BOSS or NAU: out+= [('bone',r),('core',ell(P,(0,-.065,1.27),(.05,.04,.065))-.004*np.sin(z*110)*np.sin(x*110))]
     folds=.016*(f1-.5)+.005*np.sin((z*34+x*9+f1*12))*ss(.35,.65,f1)
     hem=.05*(fbm(P,(16,16,4),2,5.)-.5)
     holes=ss(.665,.68,fbm(P,(8,8,8),3,33.))
@@ -200,6 +200,14 @@ def scene(P):
         out.append(('hair',hr)); 
         out.append(('shirt',np.maximum(np.abs(ell(P,(0,.0,1.74),(.094,.10,.085)))-.006,np.maximum(np.abs(y+.03)-.02,1.76-z))))
         out.append(('pant',np.maximum(leg-.004,z-.45)))
+    elif NAU:   # membre d'equipage de la station : combinaison dechiree, collier de casque brise, avant-bras blinde
+        out.append(('suit',pant)); tr=np.hypot(np.hypot(x/1.32,(y-.005)/.94)-.118,(z-1.03-.02*np.sin(np.arctan2(y,x)*3))*.8)-.026-folds*1.2; out.append(('suit',tr))
+        for s0 in(-1,1): out.append(('suit',cap(P,(s0*.03,-.125,1.03),(s0*.085,-.150,.74+.05*s0),.030,.016)-folds))   # manches nouees
+        th=np.arctan2(y-.015,x); col=np.hypot(np.hypot(x,(y-.015)*1.08)-.135,(z-1.468-.10*(y-.0)))-.017; col=np.minimum(col,np.maximum(np.abs(np.hypot(x,(y-.015)*1.08)-.135)-.007,np.abs(z-1.49-.10*y-.018*np.abs(np.sin(th*5)))-.03))
+        out.append(('steel',np.maximum(col,np.where((th>-1.35)&(th<-.55),.02,-1.))))
+        cf=((Q-V(*g('wr')))@(V(*g('el'))-V(*g('wr'))))/.235; out.append(('steel',np.where(L,np.maximum(np.maximum(fa-.016-.004*np.sign(np.sin(cf*40)),cf-.92),.06-cf),9.)))
+        out.append(('suit',np.where(L,9.,np.maximum(np.maximum(ua-.014-folds,z-1.47),1.27+hem-z)+holes*.012)))
+        out.append(('steel',np.maximum(np.maximum(box(Q,(.118,-.055,.50),(.045,.03,.055),.02),-(Q[:,1]+.2)),-9.))); out.append(('strap',np.where(L,np.maximum(np.abs(su(tor,ua,.05)-.006)-.005,np.abs((x-.02)*.8-(z-1.25)*.55-.03)-.017),9.)))
     else: # jardinier
         out.append(('overall',np.minimum(pant,np.maximum(np.maximum(tor-.022-folds*.8,z-1.30-.0),np.maximum(.95-z,np.where(y<0,ax-.13,ax-.1)))) + holes*.01))
         out.append(('overall',np.maximum(np.maximum(np.abs(tor-.018)-.007,np.abs(ax-.095-.0*z)-.022),1.25-z)))
@@ -210,8 +218,9 @@ def scene(P):
         out.append(('straw',ht+.0015*np.sin(z*600)))
     return out
 
-PAL=dict(skin=(.33,.37,.27),teeth=(.62,.54,.34),claw=(.10,.085,.06),shoe=(.045,.035,.03),shin=(.30,.34,.25),pant=(.055,.055,.065),coat=(.045,.043,.055),shirt=(.55,.51,.43),tie=(.16,.01,.015),gold=(.50,.34,.10),dress=(.055,.06,.085),hair=(.05,.04,.035),greyhair=(.30,.29,.27),overall=(.10,.14,.22),plaid=(.34,.10,.07),straw=(.46,.36,.17),bone=(.62,.56,.42),core=(.25,1.,.45),gem=(.7,.02,.03))
+PAL=dict(suit=(.40,.13,.03),steel=(.20,.215,.235),strap=(.05,.045,.04),skin=(.33,.37,.27),teeth=(.62,.54,.34),claw=(.10,.085,.06),shoe=(.045,.035,.03),shin=(.30,.34,.25),pant=(.055,.055,.065),coat=(.045,.043,.055),shirt=(.55,.51,.43),tie=(.16,.01,.015),gold=(.50,.34,.10),dress=(.055,.06,.085),hair=(.05,.04,.035),greyhair=(.30,.29,.27),overall=(.10,.14,.22),plaid=(.34,.10,.07),straw=(.46,.36,.17),bone=(.62,.56,.42),core=(.25,1.,.45),gem=(.7,.02,.03))
 if BOSS: PAL.update(skin=(.38,.40,.40),coat=(.06,.02,.035),pant=(.03,.03,.035),shoe=(.03,.025,.025))
+if NAU: PAL.update(skin=(.34,.36,.35),core=(.5,.03,.02),suit=(.33,.10,.022))
 if FAT: PAL['skin']=(.40,.38,.27)
 if FEM: PAL['skin']=(.36,.42,.38)
 def dist(P):
@@ -240,7 +249,7 @@ def color(P):
         inner=((T=='coat')&(np.hypot(x,y-.02)<np.where(z>1.44,.105+.55*np.clip(z-1.44,0,1),.165*W+.3*np.clip(1.02-z,0,1)-.004))&((z>1.46)|(z<1.0)))[:,None]
         C=np.where(inner,V(.30,.01,.02)*(.5+n1),C)
     weave=(.88+.12*np.sin(P[:,2]*900)*np.sin((x+y)*900))[:,None]
-    C=np.where(np.isin(T,['coat','pant','shirt','dress','plaid','overall'])[:,None],C*weave,C)
+    C=np.where(np.isin(T,['coat','pant','shirt','dress','plaid','overall','suit'])[:,None],C*weave,C)
     # sang seche : menton/poitrine/mains + eclaboussures, et boue en bas
     dr=ss(.42,.62,fbm(P,(26,26,5),3,40.))
     b=np.clip(1-np.hypot(x*7,(z-1.50)*3.3),0,1)*(y<.02)*1.7*dr+ss(.63,.70,fbm(P,(7,7,5),3,55.))*.8+ss(1.0,.84,z)*(ax>SH+.15)*dr*.9
@@ -377,9 +386,10 @@ def make_mesh(vox,tris,size,headw=True):
 def eyes():
     bm=bmesh.new()
     for s in(-1,1): bmesh.ops.create_uvsphere(bm,u_segments=8,v_segments=6,radius=.0125,matrix=Matrix.Translation((s*.031,-.080,1.675)))
+    if NAU: bmesh.ops.create_uvsphere(bm,u_segments=10,v_segments=7,radius=.034,matrix=Matrix.Translation((.012,-.058,1.27)))
     if BOSS: bmesh.ops.create_uvsphere(bm,u_segments=12,v_segments=8,radius=.054,matrix=Matrix.Translation((0,-.064,1.27)))
     me=bpy.data.meshes.new('yeux'); bm.to_mesh(me); bm.free(); m=bpy.data.materials.new('yeux_'+NAME); m.use_nodes=True
-    b=m.node_tree.nodes['Principled BSDF']; c=(.3,1,.35,1) if BOSS else (1,.45,.05,1); b.inputs['Emission Color'].default_value=c; b.inputs['Emission Strength'].default_value=6; b.inputs['Base Color'].default_value=c
+    b=m.node_tree.nodes['Principled BSDF']; c=(.3,1,.35,1) if BOSS else (1,.07,.04,1) if NAU else (1,.45,.05,1); b.inputs['Emission Color'].default_value=c; b.inputs['Emission Strength'].default_value=6; b.inputs['Base Color'].default_value=c
     me.materials.append(m); ob=bpy.data.objects.new('yeux_'+NAME,me); bpy.context.scene.collection.objects.link(ob); return ob
 
 BONES=[('hips','hips','spine',None),('spine','spine','chest','hips'),('chest','chest','neck','spine'),('neck','neck','head','chest'),('head','head','top','neck')]

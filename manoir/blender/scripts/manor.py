@@ -1,5 +1,5 @@
-"""Le manoir : 5 pieces, mobilier, lumiere cuite dans des lightmaps (Cycles).
-Usage : python manor.py <textures> <sortie> <piece 0-4 | assemble> [taille lightmap] [echantillons]"""
+"""Le manoir : 5 pieces et une station spatiale (salle d'attente), mobilier, lumiere cuite dans des lightmaps (Cycles).
+Usage : python manor.py <textures> <sortie> <piece 0-5 | assemble> [taille lightmap] [echantillons]"""
 import sys, math, json, random, os, numpy as np
 import bpy
 from mathutils import Matrix, Vector
@@ -187,7 +187,8 @@ R=[dict(n='hall',r=(-8,0,8,16),h=7,floor='damier',wall='tapisserie',sun=(.22,.8,
    dict(n='bibliotheque',r=(-26,1,-9,14),h=5.2,floor='parquet',wall='tapisserie',sun=(.8,.22,-.55)),
    dict(n='salle_a_manger',r=(-26,15,-9,29),h=5.2,floor='parquet',wall='tapisserie',sun=(.8,-.2,-.5)),
    dict(n='crypte',r=(-8,17,8,31),h=6.9,floor='pierre',wall='pierre',sun=(.25,-.8,-.62)),
-   dict(n='salle_de_bal',r=(9,10,31,33),h=8,floor='damier',wall='tapisserie',sun=(-.8,-.18,-.55))]
+   dict(n='salle_de_bal',r=(9,10,31,33),h=8,floor='damier',wall='tapisserie',sun=(-.8,-.18,-.55)),
+   dict(n='station',r=(45,-7,59,7),h=4.4,floor='pont',wall='cloison',sun=(0,0,-1))]
 # murs : S(y0) N(y1) O(x0) E(x1) ; portes / fenetres par position le long du mur
 OP={0:dict(S=[(-5,'w'),(0,'e'),(5,'w')],N=[],W=[(5,'d')],E=[(4,'w')]),
     1:dict(S=[],N=[(-17.5,'d')],W=[(4.5,'w'),(10.5,'w')],E=[(5,'d')]),
@@ -195,7 +196,7 @@ OP={0:dict(S=[(-5,'w'),(0,'e'),(5,'w')],N=[],W=[(5,'d')],E=[(4,'w')]),
     3:dict(S=[],N=[(-4.5,'w'),(0,'w'),(4.5,'w')],W=[(24,'d')],E=[(24,'d')]),
     4:dict(S=[(15,'w'),(20,'w'),(25,'w')],N=[(15,'w'),(20,'w'),(25,'w')],W=[(24,'d')],E=[(14,'w'),(29,'w')])}
 HT=dict(colonne=7,bibliotheque_meuble=3.5,armure=2.2,horloge=2.4,cheminee=2.,candelabre=0,grande_table=.8,piano=1.,trone=2.6,cercueil=.62,caisse=.8,tombeau=1.,bureau=.8)
-P=[]; COL={i:[] for i in range(5)}
+P=[]; COL={i:[] for i in range(6)}
 def put(i,n,x,y,z=0,rot=0.,s=1.,col=None):
     P.append((i,n,x,y,z,rot,s))
     if col: 
@@ -234,7 +235,108 @@ for x in(14.5,25.5):
 [put(4,'rideau',x,10.02,s=1.) for x in(15,20,25)]; [put(4,'rideau',x,32.98,rot=pi) for x in(15,20,25)]; [put(4,'rideau',30.98,y,rot=pi/2) for y in(14,29)]
 COL[0].append([-2.7,9.3,2.7,14.2,1.8]); COL[0]+=[[s*4.6-.25,13.6,s*4.6+.25,14.1,3.] for s in(-1,1)]
 
+# ---------- station spatiale ----------
+TUBES=[(46.3,.6,-pi/2),(57.7,.6,pi/2),(46.3,-3.6,-pi/2),(57.7,-3.6,pi/2),(52,-6.0,0.)]; PORTAIL=(52.,2.7)
+STEEL=(.10,.108,.12); DARK=(.03,.032,.038); CYAN=(.25,.85,1.); ROUGE=(1.,.06,.03); SANG=(.075,.003,.003)
+def dehors(g):
+    """le manoir sur son rocher, vu par la baie vitree (eclaire a la main par la planete rouge)"""
+    r=random.Random(12); b=MB(); C=Vector((41.5,40,3.2)); b.M=Matrix.Translation(C)@Matrix.Rotation(.35,4,'Z')
+    N=18; prof=[(6.6,0),(7.,-.5),(6.1,-1.6),(4.6,-3.),(3.1,-4.8),(1.5,-6.6),(.2,-8.)]; V=[((q*(1+.22*(r.random()-.5)))*math.cos(2*pi*k/N),(q*(1+.22*(r.random()-.5)))*math.sin(2*pi*k/N),z+r.uniform(-.35,.35)*(z<0)) for q,z in prof for k in range(N)]+[(0,0,.15)]
+    F=[(j*N+k,(j+1)*N+k,(j+1)*N+(k+1)%N,j*N+(k+1)%N) for j in range(len(prof)-1) for k in range(N)]+[(k,(k+1)%N,len(V)-1) for k in range(N)]; b.add(V,F,'lueur',(.10,.075,.07))
+    M=(.075,.06,.065); T=(.03,.028,.04)
+    def toit(x,y,z,w,d,h): b.add([(x-w/2,y-d/2,z),(x+w/2,y-d/2,z),(x+w/2,y+d/2,z),(x-w/2,y+d/2,z),(x-w/4,y,z+h),(x+w/4,y,z+h)],[(0,1,5,4),(2,3,4,5),(1,2,5),(3,0,4)],'lueur',T)
+    for x,y,w,d,h,t in((0,0,4.6,2.6,2.6,1.6),(-3.1,-.3,2.,2.2,1.9,1.3),(3.1,-.3,2.,2.2,1.9,1.3),(0,-1.5,1.5,.9,3.,1.2)): b.box((x,y,h/2),(w,d,h),'lueur',M); toit(x,y,h,w+.3,d+.3,t)
+    for x,y,h in((-2.3,-1.2,3.9),(2.3,-1.2,4.6),(4.2,.4,3.3)): b.lathe([(.45,0),(.42,h)],'lueur',M,n=8,c=(x,y,0),smooth=False); b.lathe([(.6,h),(.0,h+1.7)],'lueur',T,n=8,c=(x,y,0),smooth=False)
+    for i,f in enumerate(b.f):      # ombrage plat : planete rouge a droite, etoile bleue faible au-dessus
+        P=[Vector(b.v[k]) for k in f]; n=(P[1]-P[0]).cross(P[2]-P[0]); n=n.normalized() if n.length>1e-9 else Vector((0,0,1)); a=max(0,n.dot(Vector((.75,-.55,.1)).normalized())); u=max(0,n.dot(Vector((-.4,-.5,.75)).normalized())); c=b.c[i]
+        b.c[i]=tuple(q*(.25+a*k1+u*k2) for q,k1,k2 in zip(c,(3.4,1.,.7),(.5,.7,1.2)))
+    for x,z,y in [(q,h,-1.32) for q in(-1.8,1.8,-1.25,1.25) for h in(.8,1.8)]+[(q,.9,-1.42) for q in(-3.6,-3.,-2.7,2.7,3.6)]+[(0,2.3,-1.97),(-2.3,3.2,-1.65),(2.3,3.9,-1.65),(2.3,2.6,-1.67)]: b.box((x,y,z),(.24,.03,.46),'lueur',(1.6,.75,.2))
+    b.box((0,-1.97,.45),(.6,.03,.9),'lueur',(.9,.38,.1))
+    o=len(g.v); g.v+=b.v; g.f+=[[k+o for k in f] for f in b.f]; g.uv+=b.uv; g.m+=b.m; g.c+=b.c; g.sm+=b.sm
+def station():
+    x0,y0,x1,y1=R[5]['r']; H=R[5]['h']; b=MB(); g=MB(); r=random.Random(5); W0,W1,Z0,Z1=46.6,57.4,.75,3.75
+    b.add([(x0,y0,0),(x1,y0,0),(x1,y1,0),(x0,y1,0)],[(0,1,2,3)],'pont'); b.add([(x0,y0,H),(x1,y0,H),(x1,y1,H),(x0,y1,H)],[(3,2,1,0)],'cloison')
+    def mur(M,L,trou=None):
+        b.M=g.M=M; q=lambda a,c,z,Z: b.add([(a,0,z),(c,0,z),(c,0,Z),(a,0,Z)],[(3,2,1,0)],'cloison')
+        if trou: a,c=trou; q(0,a,0,H); q(c,L,0,H); q(a,c,0,Z0); q(a,c,Z1,H)
+        else: q(0,L,0,H)
+        for k in range(int(L/2.33)+1):                       # nervures
+            X=min(L-.1,max(.1,k*L/6))
+            if trou and trou[0]-.1<X<trou[1]+.1: b.box((X,.10,.36),(.2,.2,.72),'detail',STEEL); b.box((X,.10,H-.3),(.2,.2,.6),'detail',STEEL); continue
+            b.box((X,.12,H/2),(.22,.26,H),'detail',STEEL); b.box((X,.27,1.25),(.10,.05,1.5),'detail',DARK); b.box((X,.26,H-.35),(.5,.5,.5),'detail',STEEL,rx=.78)
+        b.box((L/2,.08,.14),(L,.2,.28),'detail',DARK); b.box((L/2,.06,2.95),(L,.12,.1),'detail',STEEL) if not trou else None
+        g.box((L/2,.20,.30),(L-.3,.02,.025),'lueur',(.10,.42,.6))   # filet lumineux au sol
+        b.M=g.M=Matrix()
+    mur(Matrix.Translation((x0,y0,0)),14); mur(Matrix.Translation((x1,y0,0))@Matrix.Rotation(pi/2,4,'Z'),14); mur(Matrix.Translation((x0,y1,0))@Matrix.Rotation(-pi/2,4,'Z'),14); mur(Matrix.Translation((x1,y1,0))@Matrix.Rotation(pi,4,'Z'),14,(x1-W1,x1-W0))
+    # baie vitree
+    for z,s in((Z0,1),(Z1,-1)): b.box(((W0+W1)/2,y1+.12,z-s*.08),(W1-W0+.3,.75,.16),'detail',STEEL)
+    for x in(W0,W1): b.box((x,y1+.12,(Z0+Z1)/2),(.18,.75,Z1-Z0+.3),'detail',STEEL)
+    for k in range(1,4): X=W0+k*(W1-W0)/4; b.box((X,y1+.2,(Z0+Z1)/2),(.12,.3,Z1-Z0),'detail',STEEL)
+    for X,s in((W0+1.1,1),(W1-1.1,-1)): b.box((X,y1+.2,Z1-.5),(2.4,.12,.10),'detail',STEEL,ry=s*-.45)
+    # plafond : poutres, neons, tuyaux, dalle arrachee et cables
+    for y in(-4.6,-1.4,1.8,5.): b.box((52,y,H-.14),(14,.3,.28),'detail',STEEL)
+    for x in(49.4,54.6):
+        b.box((x,0,H-.10),(.5,13,.16),'detail',DARK)
+        for k in range(4):
+            if (x>52 and k==1): continue                     # neon mort
+            g.box((x,-4.9+k*3.2,H-.19),(.16,2.5,.03),'lueur',(.75,1.15,1.3))
+    for x,q in((45.5,.09),(45.75,.06),(58.45,.10),(58.2,.05),(58.05,.05)): b.tube([(x,-6.9,H-.42),(x,6.9,H-.42)],q,col=(.09,.05,.035) if q>.08 else STEEL,n=8)
+    b.box((54.4,-1.9,H-.75),(1.1,1.1,.05),'cloison',rx=.5,ry=.65)
+    for k in range(7): a=54.1+k*.11; l=r.uniform(.5,1.7); b.tube([(a,-1.6,H),(a+r.uniform(-.1,.1),-1.6+r.uniform(-.2,.2),H-l*.6),(a+r.uniform(-.25,.25),-1.6+r.uniform(-.3,.3),H-l)],.014,col=r.choice([DARK,(.25,.02,.02),(.03,.06,.2),(.25,.17,.02)]),n=4)
+    # portail
+    X,Y=PORTAIL; b.lathe([(1.75,0),(1.72,.012),(1.45,.02),(1.40,.0)],col=STEEL,n=36,c=(X,Y,0)); g.lathe([(1.40,.014),(1.32,.014)],'lueur',(.12,.5,1.1),n=36,c=(X,Y,0),caps=False)
+    P=lambda q,a,y=0: (X+q*math.cos(a),Y+y,1.28+q*math.sin(a)); n=28
+    b.tube([P(1.38,-1.0+k*(2*1.0+pi)/n-.0) for k in range(n+1)],.13,col=STEEL,n=8)
+    for k in range(9): a=-.85+k*(pi+1.7)/8; b.M=Matrix.Translation(P(1.42,a))@Matrix.Rotation(-a,4,'Y'); b.box((0,0,0),(.36,.40,.26),'detail',DARK); b.box((.12,0,0),(.2,.5,.14),'detail',STEEL); g.M=b.M; g.box((-.19,0,0),(.02,.12,.16),'lueur',(.2,.75,1.4)); [g.box((.0,s*.205,0),(.16,.012,.05),'lueur',(.2,.75,1.4)) for s in(-1,1)]
+    b.M=g.M=Matrix()
+    for s in(-1,1): b.box((X+s*1.25,Y,.26),(.6,.9,.52),'detail',STEEL); b.box((X+s*1.32,Y,.6),(.36,.6,.3),'detail',DARK); COL[5].append([X+s*1.3-.3,Y-.42,X+s*1.3+.3,Y+.42,1.6]); b.tube([(X+s*1.5,Y,.4),(X+s*2.1,Y+.5,.05),(X+s*2.7,Y+2.,.05),(X+s*3.2,6.9,.1)],.07,col=DARK,n=7)
+    b.box((X,Y,3.28),(3.5,.14,.98),'detail',DARK); [b.tube([(X+s*1.5,Y,3.7),(X+s*1.5,Y,H)],.04,col=STEEL) for s in(-1,1)]   # support de l'ecran
+    # tubes de cryogenie
+    for k,(x,y,rot) in enumerate(TUBES):
+        b.M=g.M=Matrix.Translation((x,y,0))@Matrix.Rotation(rot,4,'Z'); casse=k==2
+        b.lathe([(.78,0),(.78,.10),(.70,.16),(.70,.30),(.62,.34)],col=STEEL,n=20); b.lathe([(.62,2.34),(.72,2.40),(.72,2.72),(.55,2.86),(.3,2.92)],col=STEEL,n=20); b.box((0,-.62,1.4),(.66,.16,2.2),'detail',DARK); [b.tube([(s*.2,-.5,2.8),(s*.25,-.6,3.4),(s*.3,-.5,H)],.05,col=DARK,n=6) for s in(-1,0,1)]
+        b.box((0,.74,.62),(.5,.12,.34),'detail',DARK,rx=.5); g.box((0,.80,.66),(.42,.012,.24),'lueur',(.9,.05,.02) if casse or k==4 else (.05,.55,.35),rx=.5)
+        g.lathe([(.60,.345),(.46,.345)],'lueur',(.6,.05,.02) if casse else (.16,.75,.5),n=20,caps=False); g.lathe([(.46,2.335),(.60,2.335)],'lueur',(.6,.05,.02) if casse else (.12,.55,.4),n=20,caps=False)
+        if casse:   # vitre brisee, sang
+            for q in range(9): a=q*.7+.3; h=r.uniform(.15,.7); b.add([(.58*math.cos(a),.58*math.sin(a),.34),(.58*math.cos(a+.5),.58*math.sin(a+.5),.34),(.58*math.cos(a+r.uniform(0,.5)),.58*math.sin(a+.2),.34+h)],[(0,1,2),(2,1,0)],'detail',(.22,.32,.32))
+            b.lathe([(.57,.348),(.0,.352)],col=SANG,n=14,caps=False)
+        b.M=g.M=Matrix(); COL[5].append([round(x-.72,3),round(y-.72,3),round(x+.72,3),round(y+.72,3),2.95])
+    # pupitres
+    for x,s in((47.7,1),(56.3,-1)):
+        b.M=g.M=Matrix.Translation((x,5.7,0))@Matrix.Rotation(-s*.35,4,'Z'); b.box((0,0,.42),(2.1,.66,.84),'cloison'); b.box((0,-.06,.90),(2.2,.86,.08),'detail',STEEL,rx=.28); b.box((0,.30,1.0),(2.1,.2,.25),'detail',DARK)
+        for q in range(4): c=[(.08,.45,.7),(.6,.06,.03),(.08,.45,.7),(.05,.4,.25)][(q+(s<0))%4]; g.box((-.75+q*.5,-.10,.945),(.40,.42,.012),'lueur',c,rx=.28); [b.box((-.75+q*.5+r.uniform(-.1,.1),-.10+t*.09,.955+t*.026),(r.uniform(.12,.3),.03,.012),'detail',DARK,rx=.28) for t in(-1.4,-.5,.4,1.3)]
+        for q in range(16): g.box((-.95+q*.126,.196,1.03+.04*(q%3)),(.035,.008,.025),'lueur',r.choice([(.1,.8,1.),(1.,.12,.04),(1.,.6,.1),(.1,.9,.4)]))
+        b.M=g.M=Matrix(); COL[5].append([x-1.15,5.2,x+1.15,6.6,1.05])
+    # caisses, bouteilles, casque abandonne
+    for x,y,z,s,q in((48.6,-6.2,0,1.,.1),(49.5,-6.3,0,.8,-.2),(48.7,-6.25,.72,.7,.5),(55.6,-6.2,0,1.,-.15)):
+        b.M=g.M=Matrix.Translation((x,y,z))@Matrix.Rotation(q,4,'Z')@Matrix.Scale(s,4); b.box((0,0,.36),(.86,.66,.64),'cloison'); [b.box((u*.40,v*.30,.36),(.10,.10,.72),'detail',DARK) for u in(-1,1) for v in(-1,1)]; g.box((0,.335,.45),(.3,.008,.05),'lueur',(.9,.4,.05)); b.M=g.M=Matrix()
+    COL[5]+=[[48.1,-6.6,49.95,-5.8,1.2],[55.1,-6.6,56.1,-5.8,.75]]
+    for x,y in((56.6,-6.3),(56.95,-6.45)): b.lathe([(.14,0),(.15,.05),(.15,1.05),(.09,1.2),(.04,1.24),(.04,1.32)],col=(.28,.10,.03),n=12,c=(x,y,0))
+    COL[5].append([56.4,-6.65,57.15,-6.1,1.3])
+    b.M=Matrix.Translation((50.1,-.5,.17))@Matrix.Rotation(.35,4,'Z')@Matrix.Rotation(-.5,4,'X')@Matrix.Rotation(.5,4,'Y'); b.lathe([(.11,-.14),(.17,-.08),(.18,.03),(.13,.13),(0,.18)],col=(.42,.42,.40),n=14); b.box((0,-.125,.02),(.25,.13,.16),'detail',(.10,.05,.01)); b.box((0,-.12,-.075),(.27,.14,.03),'detail',DARK); b.box((0,-.11,.115),(.27,.14,.03),'detail',DARK); b.lathe([(.05,-.2),(.05,.2)],col=(.35,.10,.02),n=10,axis='X'); b.M=Matrix()
+    # sang : flaque au tube brise, trainee vers le portail, gouttes
+    def flaque(x,y,q,al=1.,ro=0.,z=.004):
+        n=16; V=[(x+q*(r.uniform(.72,1.12))*(math.cos(t)*al*math.cos(ro)-math.sin(t)*math.sin(ro)),y+q*(r.uniform(.72,1.12))*(math.cos(t)*al*math.sin(ro)+math.sin(t)*math.cos(ro)),z) for t in [2*pi*k/n for k in range(n)]]; b.add(V,[tuple(range(n))],'detail',SANG)
+    flaque(47.5,-3.3,.55); flaque(47.9,-2.9,.3,z=.006); T=[(47.9,-2.9),(48.9,-2.1),(49.6,-1.1),(50.2,-.7),(50.9,.5),(51.6,1.6),(51.9,2.5)]
+    for (a,c),(d,e) in zip(T,T[1:]): ro=math.atan2(e-c,d-a); l=math.dist((a,c),(d,e)); flaque((a+d)/2,(c+e)/2,.13,l*2.6,ro,.005+.001*r.random()); flaque((a+d)/2-.18*math.sin(ro),(c+e)/2+.18*math.cos(ro),.05,l*6,ro,.008)
+    for k in range(26): t=r.choice(T); flaque(t[0]+r.gauss(0,.5),t[1]+r.gauss(0,.5),r.uniform(.015,.06),z=.009)
+    dehors(g); return b,g,[]
+def lampes_station():
+    def L(k,p,e,c,**a):
+        l=bpy.data.lights.new('station_'+k,k); l.energy=e; l.color=c; o=bpy.data.objects.new(l.name,l); o.location=p; bpy.context.scene.collection.objects.link(o)
+        for q,v in a.items(): setattr(l,q,v)
+        return o
+    for x in(49.4,54.6):
+        for k in range(4):
+            if not(x>52 and k==1): L('AREA',(x,-4.9+k*3.2,4.17),34,(.62,.88,1.),shape='RECTANGLE',size=.16,size_y=2.5)
+    o=L('AREA',(52,7.3,2.3),150,(1.,.28,.20),shape='RECTANGLE',size=10.4,size_y=2.8); o.rotation_euler=(-pi/2,0,0)
+    for s in(-1,1): o=L('AREA',(52,2.7+s*.12,1.3),60,(.15,.45,1.),shape='DISK',size=1.9); o.rotation_euler=(pi/2 if s>0 else -pi/2,0,0)
+    for k,(x,y,_) in enumerate(TUBES): c=(1.,.05,.02) if k==2 else (.25,1.,.6); L('POINT',(x,y,.55),14,c,shadow_soft_size=.3); L('POINT',(x,y,2.1),9,c,shadow_soft_size=.3)
+    for x,y in((45.6,6.3),(58.4,-6.4)): L('POINT',(x,y,3.5),45,(1.,.03,.015),shadow_soft_size=.1)
+    for x in(47.7,56.3): L('POINT',(x,5.5,1.35),10,(.2,.7,1.),shadow_soft_size=.3)
+
 def structure(i):
+    if i==5: return station()
     r=R[i]; x0,y0,x1,y1=r['r']; H=r['h']; b=MB(); glass=MB(); stone=r['wall']=='pierre'; wins=[]
     b.add([(x0,y0,0),(x1,y0,0),(x1,y1,0),(x0,y1,0)],[(0,1,2,3)],r['floor']); b.add([(x0,y0,H),(x1,y0,H),(x1,y1,H),(x0,y1,H)],[(3,2,1,0)],'pierre' if stone else 'platre')
     for side,L,M in(('S',x1-x0,Matrix.Translation((x0,y0,0))),('E',y1-y0,Matrix.Translation((x1,y0,0))@Matrix.Rotation(pi/2,4,'Z')),('N',x1-x0,Matrix.Translation((x1,y1,0))@Matrix.Rotation(pi,4,'Z')),('W',y1-y0,Matrix.Translation((x0,y1,0))@Matrix.Rotation(-pi/2,4,'Z'))):
@@ -314,6 +416,7 @@ def build_room(i,lib):
     return col,obs,gl,fl,wins
 
 def lights(i,fl,wins):
+    if i==5: return lampes_station()
     # regroupe les flammes proches en une seule lampe
     S=[]
     for f in fl:
@@ -348,7 +451,7 @@ if __name__=='__main__' and WHAT.isdigit(): bake_room(int(WHAT))
 def assemble():
     """Un seul .blend : manoir meuble et eclaire, bibliotheque d'objets, personnages animes, blaster"""
     lib={}; allfl=[]; sc=bpy.context.scene
-    for i in range(5):
+    for i in range(6):
         col,obs,gl,fl,wins=build_room(i,lib); n=set(bpy.data.objects); lights(i,fl,wins)
         L=bpy.data.collections.new('Lumieres_'+R[i]['n']); col.children.link(L)
         for o in list(bpy.data.objects):
@@ -362,8 +465,8 @@ def assemble():
         w=max(1.,lib[n].bound_box if False else max(abs(v.co.x) for v in lib[n].vertices)*2.2); x+=w/2; o=obj(lib[n],B,(x-40,-14,3 if n.startswith(('lustre','grand_lustre','torche','tableau')) else 0)); x+=w/2+.5; o.asset_mark()
     Pj=bpy.data.collections.new('Personnages'); sc.collection.children.link(Pj); A=bpy.data.collections.new('Blaster_et_equipement'); sc.collection.children.link(A)
     ch=sys.argv[4]
-    for k,n in enumerate(['majordome','servante','jardinier','comte','errant','creature']):
-        with bpy.data.libraries.load(f'{ch}/{n}.blend') as (s,d): d.objects=s.objects; d.actions=s.actions if n in('majordome','comte') else []
+    for k,n in enumerate(['errant','creature','naufrage','comte']):
+        with bpy.data.libraries.load(f'{ch}/{n}.blend') as (s,d): d.objects=s.objects; d.actions=s.actions if n in('errant','comte') else []
         for o in d.objects:
             Pj.objects.link(o)
             if o.type=='ARMATURE': o.location=(-6+k*2.2,-10,0); o.scale=(1.65,)*3 if n=='comte' else (1,)*3

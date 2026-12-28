@@ -3,7 +3,7 @@ import sys, json, numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, median_filter
 I,O=sys.argv[1:3]; out=[]
-for i in range(5):
+for i in range(6):
     a=np.load(f'{I}/lm_{i}.npy').astype(np.float32); m=(a.sum(-1)>1e-6).astype(np.float32)
     a=np.stack([np.where(a[...,k]>3*np.maximum(median_filter(a[...,k],3),1e-4),median_filter(a[...,k],3),a[...,k]) for k in range(3)],-1)
     w=np.maximum(gaussian_filter(m,.8),1e-3)[...,None]; b=np.stack([gaussian_filter(a[...,k]*m,.8) for k in range(3)],-1)/w; b*=m[...,None]

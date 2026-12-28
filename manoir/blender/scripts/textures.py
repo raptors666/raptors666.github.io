@@ -43,5 +43,18 @@ def platre():
     n=fft(1.6,51); f=fft(.6,52); cr=(1-ss(0,.012,np.abs(fft(1.5,53)-.5)))*ss(.5,.65,fft(1.9,54)); save('platre',col(.24,.21,.175,(.5+.75*n)*(.85+.3*f)*(1-.55*cr)),n*.5+f*.1-cr*.3,1.5)
 def tapis():
     f=fft(.2,61); n=fft(1.7,62); u=np.abs((X*4)%1-.5); v=np.abs((Y*4)%1-.5); d=u+v; p=(ss(.40,.42,d)-ss(.46,.48,d))+(1-ss(.10,.12,d))+(ss(.2,.21,d)-ss(.235,.245,d)); m=(.6+.8*f)*(.5+.8*n); save('tapis',col(.21,.012,.018,m*(1-p))+col(.36,.20,.06,m*p),f*.7+p*.2,2.)
+def cloison():
+    # panneaux de station : joints decales, rivets, coulures de rouille
+    r=np.random.default_rng(71); cols=np.array([0,.34,.5,.84,1.]); k=np.searchsorted(cols,X,side='right')-1; k=np.clip(k,0,3); w=cols[k+1]-cols[k]; fx=(X-cols[k])/w
+    nr=np.array([2,4,2,3])[k]; j=(Y*nr).astype(int); fy=(Y*nr)%1; ex=np.minimum(fx,1-fx)*w; ey=np.minimum(fy,1-fy)/nr; e=np.minimum(ex,ey); gap=ss(.0025,.006,e); bev=ss(.006,.016,e)
+    t=r.uniform(.7,1.2,(4,4))[k,j]; rv=np.hypot(ex-.026,ey-.026); rv=1-ss(.004,.007,rv); f=fft(.5,72); n=fft(1.6,73); st=ss(.55,.8,fft(1.5,74,1.,6.))
+    vent=((k==1)&(j%2==0)); la=ss(.25,.6,np.abs(np.sin(fy*np.pi*9)))*(ss(.18,.24,fx)-ss(.76,.82,fx))*vent; m=t*(.6+.5*n)*(.85+.3*f)*(.12+.88*gap)*(1-.75*la)*(1+.35*rv)
+    ru=(st*ss(.45,.75,n))[...,None]*.75; c=col(.15,.165,.185,m)*(1-ru)+col(.13,.055,.022,m)*ru; save('cloison',c,gap*.9+bev*.5+rv*.8-la*.9+f*.08,2.6)
+def pont():
+    # plaques de pont antiderapantes
+    ex=np.minimum((X*2)%1,1-(X*2)%1)/2; ey=np.minimum((Y*2)%1,1-(Y*2)%1)/2; e=np.minimum(ex,ey); gap=ss(.003,.007,e); u=(X*24)%1-.5; v=(Y*24)%1-.5; o=((X*24).astype(int)+(Y*24).astype(int))%2
+    a=np.where(o==0,(u+v)*.707,(u-v)*.707); b=np.where(o==0,(u-v)*.707,(u+v)*.707); d=1-ss(.7,1.,(a/.36)**2+(b/.12)**2); d=d*ss(.028,.034,e); rv=1-ss(.005,.008,np.hypot(ex-.017,ey-.017))
+    n=fft(1.7,82); f=fft(.6,83); sale=ss(.5,.8,fft(1.8,84)); m=(.55+.6*n)*(.8+.4*f)*(.1+.9*gap)*(1+.55*d)*(1-.55*sale); save('pont',col(.12,.128,.14,m)+col(.05,.02,.01,sale*m),gap*.8+d*.55+rv*.5+f*.1,2.2)
 if __name__=='__main__':
-    with Pool(4) as p: [q.get() for q in [p.apply_async(f) for f in(parquet,boiserie,tapisserie,damier,pierre,platre,tapis)]]
+    L=[globals()[n] for n in sys.argv[2:]] or [parquet,boiserie,tapisserie,damier,pierre,platre,tapis,cloison,pont]
+    with Pool(4) as p: [q.get() for q in [p.apply_async(f) for f in L]]

@@ -5,6 +5,7 @@ import { chargerCreatures, Corps } from './creatures.js';
 import { Effets } from './effets.js';
 import { Partie, C, mort, NIVEAUX, DEPARTS } from './partie.js';
 import { sons } from './sons.js';
+import { Station } from './station.js';
 import { net } from './reseau.js';
 const $ = i => document.getElementById(i), V3 = THREE.Vector3, Q4 = THREE.Quaternion, P = new URLSearchParams(location.search);
 const lire = (k, d) => { try { return localStorage.getItem('manoir.' + k) ?? d; } catch { return d; } }, ecrire = (k, v) => { try { localStorage.setItem('manoir.' + k, v); } catch { /* stockage bloque */ } };
@@ -15,11 +16,11 @@ R.xr.enabled = true; R.xr.setReferenceSpaceType('local-floor'); R.xr.setFoveatio
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x04060b); scene.fog = new THREE.FogExp2(0x0a0f1c, .026);
 const cam = new THREE.PerspectiveCamera(72, 1, .04, 80), rig = new THREE.Group(); rig.add(cam); scene.add(rig); cam.rotation.order = 'YXZ';
 const taille = () => { if (R.xr.isPresenting) return; R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', taille); taille();
-const monde = new Monde(scene); let fx, props = {}, partie = null, etat = 'menu', vr = false, spec = false, moiId = 0, T = 0, envPiece;
+const monde = new Monde(scene); let station, fx, props = {}, partie = null, etat = 'menu', vr = false, spec = false, moiId = 0, T = 0, envPiece;
 const lampe = (n) => { const l = new THREE.SpotLight(0xfff0d8, 0, 26, .52, .75, .95); l.target = new THREE.Object3D(); if (n === 0 && HQ) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.camera.near = .25; l.shadow.bias = -.0015; l.shadow.normalBias = .02; } scene.add(l, l.target); return l; };
 const lampes = [lampe(0), lampe(1)];
 // ---------- chargement ----------
-const TOTAL = 8 + 5 + 4 + 27 + 1; let fait = 0; const maj = () => { fait++; $('chargeBar').value = fait / TOTAL; };
+const TOTAL = 10 + 6 + 4 + 30 + 1; let fait = 0; const maj = () => { fait++; $('chargeBar').value = fait / TOTAL; };
 async function charger() {
   try {
     const [g] = await Promise.all([gltf.loadAsync('assets/props.glb'), monde.charger(maj), chargerCreatures(maj), sons.charger(maj)]); maj();
@@ -27,7 +28,7 @@ async function charger() {
     const pm = new THREE.PMREMGenerator(R); envPiece = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose();
     const metal = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .75, roughness: .36, envMap: envPiece, envMapIntensity: .55 }), cuir = matDyn({ vertexColors: true }, .8);
     for (const n in props) if (n !== 'porte') props[n].traverse(o => { if (o.isMesh) o.material = o.material.name.startsWith('lueur') ? new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }) : n === 'blaster' ? metal : cuir; });
-    monde.poserPortes(props.porte); fx = new Effets(scene); construire(); $('charge').hidden = true; $('accueil').hidden = false; vrPossible(); menuNiveaux(); R.setAnimationLoop(image); window.__pret = true;
+    monde.poserPortes(props.porte); fx = new Effets(scene); station = new Station(monde); station.preparer(R); station.afficher('STATION ORBITALE 7', 'Aucun survivant détecté', '', true); construire(); $('charge').hidden = true; $('accueil').hidden = false; vrPossible(); menuNiveaux(); R.setAnimationLoop(image); window.__pret = true;
   } catch (e) { console.error(e); $('chargeTxt').textContent = 'Le chargement a échoué. Recharge la page. (' + e.message + ')'; }
 }
 // ---------- mains, blaster, affichages VR ----------
@@ -49,7 +50,7 @@ function construire() {
 }
 // ---------- menu ----------
 let vrOk = false; async function vrPossible() { try { vrOk = await navigator.xr?.isSessionSupported('immersive-vr') || false; } catch { vrOk = false; } }
-function menuNiveaux() { const m = Math.max(+lire('niveau', 0), P.has('test') ? 4 : 0), s = $('niv'); s.innerHTML = ''; NOMS.forEach((n, i) => { const o = new Option(`${i + 1}. ${n}`, i, false, i === Math.min(m, 4)); o.disabled = i > m; s.add(o); }); $('diff').value = lire('diff', 'normal'); }
+function menuNiveaux() { const m = Math.max(+lire('niveau', 0), P.has('test') ? 4 : 0), s = $('niv'); s.innerHTML = ''; NOMS.slice(0, 5).forEach((n, i) => { const o = new Option(`${i + 1}. ${n}`, i, false, i === Math.min(m, 4)); o.disabled = i > m; s.add(o); }); $('diff').value = lire('diff', 'normal'); }
 const info = t => { $('info').textContent = t; };
 function pret(code) { $('accueil').hidden = true; $('pret').hidden = false; $('codeBloc').hidden = !code; $('codeTxt').textContent = code || ''; $('bVR').hidden = !vrOk; $('bEcran').classList.toggle('p', !vrOk); }
 const occupe = v => document.querySelectorAll('#accueil button').forEach(b => { b.disabled = v; });
@@ -72,7 +73,7 @@ async function entrer(enVR) {
   } else if (!spec) { try { await $('c').requestPointerLock?.(); } catch { /* refuse : le clic suivant reessaiera */ } }
   $('menu').hidden = true; $('hud').hidden = vr; const reprise = etat === 'pause'; etat = 'jeu'; await son; if (reprise) return;
   $('codeHud').textContent = net.role === 'solo' ? '' : 'Code ' + net.code.toUpperCase(); $('viseur').hidden = $('arme').hidden = $('vie').hidden = spec;
-  if (net.role !== 'invite') { moiId = 0; partie = new Partie(monde, emettre, $('diff').value, QUEST ? 15 : 18); partie.joueur(0); for (const [id, s] of attente) partie.joueur(id, s); partie.commencer(+$('niv').value); } else { placer(vue.n || 0); net.envoyer({ k: 'pret' }); if (spec) message('Mode spectateur', 'Touche C : changer de caméra', 5); }
+  if (net.role !== 'invite') { moiId = 0; partie = new Partie(monde, emettre, $('diff').value, QUEST ? 15 : 18); partie.joueur(0); for (const [id, s] of attente) partie.joueur(id, s); partie.lobby(+$('niv').value); } else { placer(vue.n || 0); net.envoyer({ k: 'pret' }); if (spec) message('Mode spectateur', 'Touche C : changer de caméra', 5); }
 }
 function reprendre() { etat = 'jeu'; $('menu').hidden = true; $('hud').hidden = false; try { $('c').requestPointerLock?.()?.catch?.(() => {}); } catch { /* rien */ } }
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && etat === 'jeu' && !vr && !spec && !P.has('test')) { etat = 'pause'; $('menu').hidden = false; pret(net.role === 'hote' ? net.code : ''); $('bEcran').textContent = 'Reprendre'; touches.clear(); feu = false; } });
@@ -84,7 +85,7 @@ const vec = p => p.length === 2 ? new V3(p[0], .1, p[1]) : new V3(...p);
 function appliquer(e) {
   const p = e.p && vec(e.p);
   switch (e.e) {
-    case 'place': placer(e.n); mun = 40; for (const v of vues.values()) libererVue(v); vues.clear(); break;
+    case 'place': placer(e.n); mun = 40; for (const v of vues.values()) libererVue(v); vues.clear(); if (e.n === 5) { sons.musique('station'); } else sons.jouer('porte', null, .5); break;
     case 'vague': { const N = NIVEAUX[e.n].v, b = N[e.v] === 'boss'; message(b ? 'Le Comte se réveille' : e.v === 0 ? `Niveau ${e.n + 1}` : e.v === N.length - 1 ? 'Dernière vague' : `Vague ${e.v + 1}`, b ? 'Vise la tête ou le cœur vert' : e.v === 0 ? NOMS[e.n] : '', 3.6); sons.jouer('vague', null, .6, 0); sons.musique(b ? 'boss' : 'combat'); if (e.v === 0 && !spec && e.n > +lire('niveau', 0)) ecrire('niveau', e.n); break; }
     case 'porte': sons.jouer('porte', { x: monde.portes[e.i].x, y: 1.5, z: monde.portes[e.i].z }, 1.3); sons.musique('ambiance'); message('La porte s’ouvre', `Suis la lumière bleue vers : ${NOMS[e.i + 1]}`, 6); break;
     case 'sortie': fx.gerbe(p, 9, 0x3a2c20, 1.4, .035, .7); if (Math.random() < .5) sons.jouer('grogne' + (1 + (Math.random() * 4 | 0)), p, .7); break;
@@ -148,6 +149,7 @@ function recharger() { if (tRech > 0 || mun === 40 || rafale) return; tRech = 1.
 function detente(n) { if (bas || spec || rafale || tRech > 0) return; if (mun < 1) { sons.jouer('vide', null, .6); recharger(); return; } rafale = Math.min(n, mun); premier = n > 1 ? 2 : 1; tBalle = 0; tRafale = n > 1 ? .5 : .12; }
 function gachettes(dt) {
   if (etat !== 'jeu') feu = clic = false;
+  if (clic && partie?.phase === 'gagne' && partie.t > 6) { clic = false; appui = feu; partie.lobby(0); return; }
   tRafale -= dt; if (tRech > 0 && (tRech -= dt) <= 0) { mun = 40; vibrer(+droite, .6, 40); } if (bas) rafale = 0;
   if (clic || (feu && !appui)) { clic = false; tTenu = 0; if (!rafale) detente(1); } else if (feu) { tTenu += dt; if (tTenu >= MAINTIEN && tRafale <= 0) detente(4); } appui = feu;
   if (rafale && (tBalle -= dt) <= 0) {
@@ -176,7 +178,7 @@ function entreesVR(dt) {
     const src = cs[h], m = h === 'right' ? mainD : mainG; if (!src) { m.visible = false; continue; }
     const g = src.gripSpace && f.getPose(src.gripSpace, ref), r = f.getPose(src.targetRaySpace, ref); if (g && r) { m.visible = true; const p = g.transform.position, o = r.transform.orientation; m.position.set(p.x, p.y, p.z); m.quaternion.set(o.x, o.y, o.z, o.w); }
     const G = src.gamepad, B = i => (G.buttons[i]?.value ?? 0) > .5, front = (i) => { const k = h + i, v = B(i), a = prec[k]; prec[k] = v; return v && !a; }, tient = (h === 'right') === droite;
-    if (front(0)) { if (partie?.phase === 'gagne' && partie.t > 6) { partie.commencer(0); continue; } if (tient) clic = true; else droite = h === 'right'; } if (tient) feu = B(0) && etat === 'jeu';
+    if (front(0)) { if (tient) clic = true; else droite = h === 'right'; } if (tient) feu = B(0) && etat === 'jeu';
     if (front(1)) recharger(); const b4 = front(4), b5 = front(5); if (b4 || b5) { if (h === 'left') torche = !torche; else recharger(); }
     const ax = G.axes[2] ?? 0, ay = G.axes[3] ?? 0;
     if (h === 'left') { if (front(3)) sprint = !sprint; mx = Math.abs(ax) > .15 ? ax : 0; my = Math.abs(ay) > .15 ? ay : 0; if (!mx && !my) sprint = false; }
@@ -228,17 +230,18 @@ function alliesMaj(dt) {
 let msgT = 0, msgA = ['', '']; function message(a, b = '', t = 3) { msgA = [a, b]; msgT = t; const m = $('msg'); m.textContent = a; if (b) { const s = document.createElement('small'); s.textContent = b; m.append(s); } }
 function hud(dt) {
   if (partie) { const j = partie.j.get(0); pv = j.hp; bas = j.bas; rel = j.rel; vue = partie.photo(); }
-  const fin = vue.ph === 'gagne', N = NIVEAUX[vue.n]?.v || [], titre = `Niveau ${vue.n + 1} : ${NOMS[vue.n]}`, st = { vague: `Vague ${vue.v + 1} sur ${N.length} (reste ${vue.r})`, annonce: `Vague ${vue.v + 1} sur ${N.length}`, boss: 'Combat final', libre: 'Va dans la pièce suivante', gagne: `Victoire : ${vue.tu} zombies, ${vue.te} têtes`, perdu: 'Perdu', attente: 'Connexion…' }[vue.ph];
+  const fin = vue.ph === 'gagne', N = NIVEAUX[vue.n]?.v || [], lob = vue.ph === 'lobby', nj = 1 + allies.size, titre = lob ? 'Salle d’attente' : `Niveau ${vue.n + 1} : ${NOMS[vue.n]}`, st = { lobby: 'Entre dans le portail bleu', vague: `Vague ${vue.v + 1} sur ${N.length} (reste ${vue.r})`, annonce: `Vague ${vue.v + 1} sur ${N.length}`, boss: 'Combat final', libre: 'Va dans la pièce suivante', gagne: `Victoire : ${vue.tu} zombies, ${vue.te} têtes`, perdu: 'Perdu', attente: 'Connexion…' }[vue.ph];
   msgT -= dt; touchT -= dt; rouge *= Math.exp(-dt * 2.6); if (touchT < 0) $('viseur').classList.remove('x'); balise.visible = vue.ph === 'libre'; if (balise.visible) { const p = monde.portes[vue.n]; balise.position.x = p.x; balise.position.z = p.z; }
-  if (bas && rel > 0) message('On te relève…', Math.round(rel * 100) + ' %', .5); if (fin && vr && msgT < 0) message('Victoire !', 'Gâchette : rejouer depuis le début', 1);
+  if (bas && rel > 0) message('On te relève…', Math.round(rel * 100) + ' %', .5); if (fin && msgT < 0 && !spec) message('Victoire !', net.role === 'invite' ? 'Ton ami peut relancer une partie' : vr ? 'Gâchette : retour à la station' : 'Clic : retour à la station', 1);
+  if (lob) station.afficher(vue.c > .02 ? 'TRANSFERT EN COURS' : `NIVEAU ${vue.d + 1} : ${NOMS[vue.d].toUpperCase()}`, vue.c > .02 ? '█'.repeat(Math.ceil(vue.c * 16)).padEnd(16, '░') : 'Entre dans le portail pour commencer', net.role === 'solo' ? 'Partie solo' : `Joueurs : ${nj}   ·   Code ${net.code.toUpperCase()}`, false);
   if (!vr) {
-    $('msg').style.opacity = msgT > 0 ? 1 : 0; $('hNiv').textContent = titre; $('hVague').textContent = st; $('boss').hidden = vue.b < 0; $('boss').querySelector('u').style.width = Math.max(0, vue.b * 100) + '%'; $('vie').querySelector('u').style.width = pv + '%'; $('vie').querySelector('b').textContent = Math.ceil(pv); $('arme').querySelector('b').textContent = tRech > 0 ? '…' : mun; $('degats').style.opacity = Math.max(rouge * .8, bas ? .85 : pv < 35 ? .35 : 0);
+    $('msg').style.opacity = msgT > 0 ? 1 : 0; $('msg').style.top = lob ? '64%' : ''; $('hNiv').textContent = titre; $('hVague').textContent = st; $('boss').hidden = vue.b < 0; $('boss').querySelector('u').style.width = Math.max(0, vue.b * 100) + '%'; $('vie').querySelector('u').style.width = pv + '%'; $('vie').querySelector('b').textContent = Math.ceil(pv); $('arme').querySelector('b').textContent = tRech > 0 ? '…' : mun; $('degats').style.opacity = Math.max(rouge * .8, bas ? .85 : pv < 35 ? .35 : 0);
     const a = allies.values().next().value; $('ami').hidden = !a || spec; if (a) $('ami').querySelector('u').style.width = a.hp + '%';
   }
   const u = voile.material.uniforms; if (!bouge) noir = Math.max(0, noir - dt * 5); u.n.value = vr ? noir : 0; u.r.value = vr ? Math.max(rouge * .8, pv < 35 ? .35 : 0) : 0; u.b.value = vr && bas ? .5 : 0; voile.visible = vr && (u.n.value + u.r.value + u.b.value > .01); eMun.m.visible = eVie.m.visible = vr;
   if (vr) {
     eMun.dessin(tRech > 0 ? 'r' : '' + mun, (c, w, h) => { c.fillStyle = tRech > 0 ? '#ffb347' : mun < 9 ? '#ff6a4d' : '#a9dcff'; c.font = '64px Georgia'; c.textAlign = 'center'; c.fillText(tRech > 0 ? '…' : mun, w / 2, h * .82); });
-    eVie.dessin(`${Math.ceil(pv)}|${st}|${vue.b}`, (c, w, h) => { c.fillStyle = '#070a12d8'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a1212'; c.fillRect(14, 14, w - 28, 34); c.fillStyle = pv < 35 ? '#ff4b33' : '#d8452f'; c.fillRect(14, 14, (w - 28) * pv / 100, 34); c.fillStyle = '#fff'; c.font = '26px Georgia'; c.fillText('Vie ' + Math.ceil(pv), 22, 40); c.font = '22px Georgia'; c.fillStyle = '#e6dfd0'; c.fillText(vue.ph === 'vague' ? `Vague ${vue.v + 1}/${N.length}` : `Niveau ${vue.n + 1}/5`, 14, 80); c.fillText(vue.ph === 'vague' ? `Reste ${vue.r}` : vue.b >= 0 ? `Comte ${Math.ceil(vue.b * 100)} %` : '', 14, 110); });
+    eVie.dessin(`${Math.ceil(pv)}|${st}|${vue.b}`, (c, w, h) => { c.fillStyle = '#070a12d8'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a1212'; c.fillRect(14, 14, w - 28, 34); c.fillStyle = pv < 35 ? '#ff4b33' : '#d8452f'; c.fillRect(14, 14, (w - 28) * pv / 100, 34); c.fillStyle = '#fff'; c.font = '26px Georgia'; c.fillText('Vie ' + Math.ceil(pv), 22, 40); c.font = '22px Georgia'; c.fillStyle = '#e6dfd0'; c.fillText(vue.ph === 'vague' ? `Vague ${vue.v + 1}/${N.length}` : lob ? 'Station' : `Niveau ${vue.n + 1}/5`, 14, 80); c.fillText(vue.ph === 'vague' ? `Reste ${vue.r}` : vue.b >= 0 ? `Comte ${Math.ceil(vue.b * 100)} %` : '', 14, 110); });
     const M = eMsg.m; M.visible = msgT > 0; if (M.visible) { eMsg.dessin(msgA.join('|'), (c, w, h) => { c.textAlign = 'center'; c.shadowColor = '#000'; c.shadowBlur = 16; c.fillStyle = '#fff3df'; c.font = '104px Georgia'; c.fillText(msgA[0], w / 2, 170, w - 30); c.fillStyle = '#9fd0ff'; c.font = '50px Georgia'; c.fillText(msgA[1], w / 2, 260, w - 30); }); M.material.opacity = Math.min(1, msgT * 2.5); const p = camPos(); cam.getWorldDirection(v1); v1.y = 0; v1.normalize(); v2.copy(p).addScaledVector(v1, 2.1); v2.y = p.y + .3; if (M.position.distanceTo(v2) > 3) M.position.copy(v2); else M.position.lerp(v2, Math.min(1, dt * 4)); M.lookAt(p); }
   }
 }
@@ -249,14 +252,14 @@ function image(ms) {
 }
 function pas(dt) {
   T += dt; recul *= Math.exp(-dt * 18); secousse = Math.max(0, secousse - dt);
-  if (etat === 'menu') { rig.position.set(0, 0, -2.2); cam.position.set(Math.sin(T * .12) * 1.2 - .3, 1.75, 0); cam.rotation.set(.12, -.16 + Math.sin(T * .1) * .10, 0); arme.visible = mainD.visible = mainG.visible = false; }
+  if (etat === 'menu') { rig.position.set(51.2, 0, 3.6); cam.position.set(Math.sin(T * .12) * .7, 1.75, 0); cam.rotation.set(.03, .10 + Math.sin(T * .1) * .10, 0); arme.visible = mainD.visible = mainG.visible = false; }
   else {
     const gele = etat === 'pause' && net.role === 'solo'; if (!gele) {
       if (etat === 'jeu' && !spec) { if (vr) entreesVR(dt); else entreesPC(dt); } if (spec) arme.visible = mainD.visible = mainG.visible = false; rig.updateMatrixWorld(true); gachettes(dt);
       if (partie) { const j = partie.j.get(0), p = camPos(); j.x = p.x; j.y = p.y; j.z = p.z; partie.tick(dt); vue = partie.photo(); } vuesMaj(dt, vue.z); alliesMaj(dt); fx.animer(dt, testBalle); reseau(dt);
     } hud(dt);
   }
-  cam.updateWorldMatrix(true, false); const p = camPos(); monde.animer(dt, T, p.x, p.z); sons.oreille(cam.matrixWorld);
+  cam.updateWorldMatrix(true, false); const p = camPos(); monde.animer(dt, T, p.x, p.z); station.animer(dt, vue.ph === 'lobby' ? vue.c || 0 : 0); sons.oreille(cam.matrixWorld);
   const L = lampes[0]; if (torche && etat !== 'menu' && !spec && arme.visible) { arme.updateWorldMatrix(true, false); L.position.set(0, .024, -.21).applyMatrix4(arme.matrixWorld); L.target.position.set(0, .024, -5).applyMatrix4(arme.matrixWorld); L.intensity = 11; } else L.intensity = 0;
 }
 if (P.has('test')) window.__jeu = { THREE, scene, cam, rig, R, monde, vues, net, allies, sons, perf, fx: () => fx, partie: () => partie, vue: () => vue, pas, arme, regler: (a, b) => { lacet = a; tangage = b; }, tir: v => { feu = v; }, stats: () => ({ etat, vr, spec, pv, bas, mun, droite, moiId, msg: msgA, lacet }), entrer };

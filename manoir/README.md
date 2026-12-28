@@ -8,6 +8,7 @@ Jeu de zombies en réalité virtuelle (Meta Quest 3S) et sur PC, seul ou à deux
 1. Dans le casque, ouvre l'application **Navigateur** (Meta Quest Browser).
 2. Va sur `raptors666.github.io/manoir/` et ajoute la page à tes favoris.
 3. Clique sur **Jouer seul** ou **Créer une partie à deux**, puis sur **Entrer en VR**.
+4. Tu arrives dans la station spatiale (salle d'attente). Reste dans le portail bleu pour partir vers le manoir.
 
 | Manette | Action |
 |---|---|
@@ -26,12 +27,13 @@ Celui qui crée la partie donne son code à 4 lettres. Sur le PC, ouvre la même
 PC : ZQSD ou WASD pour marcher, souris pour viser, clic pour un tir (maintenu : rafales de 4), R pour recharger, Maj pour courir, F pour la lampe.
 
 ## Règles
+- Salle d'attente : à deux, attendez-vous dans la station ; dès qu'un joueur reste 3 secondes dans le portail, tout le monde part.
 - Zombie : 4 balles dans le corps ou 2 dans la tête.
 - 5 niveaux : grand hall, bibliothèque, salle à manger, crypte, salle de bal avec le Comte.
 - Le Comte : vise la tête ou le cœur vert (dégâts doublés). Ses boules vertes se détruisent en leur tirant dessus.
 
 ## Blender
-- `blender/manoir_complet.blend` : tout le manoir meublé, les 5 zombies et le boss animés, le blaster et les objets.
+- `blender/manoir_complet.blend` : tout le manoir meublé, la station spatiale, les 3 zombies et le boss animés, le blaster et les objets.
 - `blender/references/` : images de référence générées avant la modélisation.
 - `blender/scripts/` : scripts Python qui construisent les modèles, les textures, les lumières et les sons.
 

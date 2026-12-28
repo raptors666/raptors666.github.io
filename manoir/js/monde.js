@@ -35,9 +35,9 @@ export function matDyn(o, rough = .75) {
 }
 
 const PORTES = [{ x: -8.5, z: -5, axe: 'x' }, { x: -17.5, z: -14.5, axe: 'z' }, { x: -8.5, z: -24, axe: 'x' }, { x: 8.5, z: -24, axe: 'x' }];
-export const NOMS = ["Le grand hall", 'La bibliothèque', 'La salle à manger', 'La crypte', 'La salle de bal'];
-const TEX = ['parquet', 'boiserie', 'tapisserie', 'damier', 'pierre', 'platre', 'tapis', 'tableaux'];
-const RUG = { damier: .32, parquet: .5, boiserie: .48, pierre: .85 };
+export const NOMS = ["Le grand hall", 'La bibliothèque', 'La salle à manger', 'La crypte', 'La salle de bal', 'La station'];
+const TEX = ['parquet', 'boiserie', 'tapisserie', 'damier', 'pierre', 'platre', 'tapis', 'cloison', 'pont', 'tableaux'];
+const RUG = { damier: .32, parquet: .5, boiserie: .48, pierre: .85, cloison: .5, pont: .45 };
 
 export class Monde {
   constructor(scene) { this.scene = scene; this.pieces = []; this.portes = []; this.ouvertes = [false, false, false, false]; }
@@ -56,7 +56,7 @@ export class Monde {
       g.scene.traverse(o => {
         if (!o.isMesh) return;
         const n = o.material.name.replace(/\.\d+$/, '');
-        if (n === 'lueur') { o.material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }); return; }
+        if (n === 'lueur') { o.material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: i !== 5 }); return; }
         if (!mats[n]) {
           const p = { lightMap: lm, lightMapIntensity: base, vertexColors: n === 'detail' };
           if (tex[n]) p.map = tex[n];
@@ -69,7 +69,7 @@ export class Monde {
       const [x0, y0, x1, y1] = d.rect;
       const P = { i, grp, mats: Object.values(mats), base, amb: new THREE.Color(...d.amb).multiplyScalar(2.3 * 1.3), h: d.h, r: { x0, x1, z0: -y1, z1: -y0 },
         col: d.col.map(c => ({ x0: c[0], x1: c[2], z0: -c[3], z1: -c[1], h: c[4] ?? 1 })) };
-      grp.add(this.flammes(d.flammes), this.rayons(d)); this.scene.add(grp); this.pieces[i] = P; maj();
+      if (d.flammes.length) grp.add(this.flammes(d.flammes)); if (d.fenetres.length) grp.add(this.rayons(d)); this.scene.add(grp); this.pieces[i] = P; maj();
     }));
     this.grille();
   }
@@ -195,7 +195,7 @@ export class Monde {
     const vis = new Set([c]); for (let i = 0; i < 4; i++) if (this.ouvertes[i] || this.portes[i]?.a > .01) { if (i === c) vis.add(c + 1); if (i + 1 === c) vis.add(c - 1); }
     for (const p of this.pieces) {
       p.grp.visible = vis.has(p.i); if (!p.grp.visible) continue;
-      const f = p.base * (1 + .05 * Math.sin(t * 7.3 + p.i) + .04 * Math.sin(t * 12.7 + p.i * 2) + .03 * Math.sin(t * 23.1)); for (const m of p.mats) m.lightMapIntensity = f;
+      const f = p.i === 5 ? p.base * (Math.sin(t * .9) * Math.sin(t * .37 + 2) > .82 ? .3 + .7 * Math.abs(Math.sin(t * 31) * Math.sin(t * 17)) : 1 + .02 * Math.sin(t * 50)) /* neons fatigues */ : p.base * (1 + .05 * Math.sin(t * 7.3 + p.i) + .04 * Math.sin(t * 12.7 + p.i * 2) + .03 * Math.sin(t * 23.1)); for (const m of p.mats) m.lightMapIntensity = f;
     }
     this.portes.forEach((p, i) => { p.g.visible = vis.has(i) || vis.has(i + 1); p.a += ((this.ouvertes[i] ? 1.75 : 0) - p.a) * Math.min(1, dt * 1.6); p.bat[0].rotation.y = p.a; p.bat[1].rotation.y = -p.a; });
   }

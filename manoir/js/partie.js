@@ -1,12 +1,13 @@
 // Regles du jeu. Tourne chez l'hote (ou en solo) ; les invites ne font que recevoir l'etat.
 import * as THREE from 'three';
+import { PORTAIL } from './station.js';
 export const C = { SORTIE: 0, MARCHE: 1, COURSE: 2, ATTAQUE: 3, TOUCHE: 4, MORT_AV: 5, MORT_AR: 6, MORT_TETE: 7, ATTENTE: 8, TIR: 9, RUGIT: 10, MORT_BOSS: 11 };
 export const mort = c => (c >= 5 && c <= 7) || c === 11;
 // PV : 4 au corps = 4 balles (une rafale) ; tete = 2 points = 2 balles
 export const PV = 4, PV_BOSS = 420;
 export const NIVEAUX = [
   { v: [6, 10], course: 0, vit: .95 }, { v: [10, 14, 18], course: .1, vit: 1.05 }, { v: [12, 18, 24], course: .2, vit: 1.1 }, { v: [16, 24, 32], course: .35, vit: 1.15 }, { v: [20, 'boss'], course: .3, vit: 1.15 }];
-export const DEPARTS = [[0, -1.8, 0], [-10.3, -5, Math.PI / 2], [-17.5, -16.3, 0], [-6.7, -24, -Math.PI / 2], [10.4, -24, -Math.PI / 2]];
+export const DEPARTS = [[0, -1.8, 0], [-10.3, -5, Math.PI / 2], [-17.5, -16.3, 0], [-6.7, -24, -Math.PI / 2], [10.4, -24, -Math.PI / 2], [52, 2.6, 0]];
 const DIFF = { facile: { n: .75, d: .6, b: .7 }, normal: { n: 1, d: 1, b: 1 }, cauchemar: { n: 1.35, d: 1.5, b: 1.35 } };
 const alea = (a, b) => a + Math.random() * (b - a), dir = {}, tmp = new THREE.Vector3();
 export class Partie {
@@ -16,6 +17,8 @@ export class Partie {
   vivants() { return [...this.j.values()].filter(j => !j.spec && !j.bas); }
   actifs() { let n = 0; for (const z of this.z.values()) if (!mort(z.c)) n++; return n; }
   commencer(n, v = 0) { this.niveau = n; this.z.clear(); this.boss = null; for (const id of this.bouleT.keys()) this.em({ e: 'finboule', id }); this.bouleT.clear(); for (let i = 0; i < 4; i++) this.m.ouvrir(i, i < n); for (const j of this.j.values()) { j.hp = 100; j.bas = false; j.rel = 0; [j.x, j.z] = DEPARTS[n]; } this.em({ e: 'place', n }); this.annonce(v); }
+  // salle d'attente : la partie demarre quand un joueur reste dans le portail
+  lobby(depart) { this.depart = depart; this.niveau = 5; this.vague = 0; this.reste = 0; this.phase = 'lobby'; this.t = 0; this.z.clear(); this.boss = null; for (const id of this.bouleT.keys()) this.em({ e: 'finboule', id }); this.bouleT.clear(); for (const j of this.j.values()) { j.hp = 100; j.bas = false; [j.x, j.z] = DEPARTS[5]; } this.em({ e: 'place', n: 5 }); }
   annonce(v) { this.vague = v; this.phase = 'annonce'; this.t = v ? 3.5 : 4.5; this.em({ e: 'vague', n: this.niveau, v }); }
   coop() { return Math.max(1, [...this.j.values()].filter(j => !j.spec).length); }
   lancer() {
@@ -27,7 +30,7 @@ export class Partie {
   etat(z, c) { z.c = c; z.sn = (z.sn + 1) % 100; z.tc = 0; z.fait = false; }
   apparaitre(n = 1, piece = this.niveau, pres = 4.5) {
     for (let i = 0; i < n; i++) {
-      const V = this.vivants(), N = NIVEAUX[this.niveau], p = this.m.pointLibre(piece, V, pres, 13), z = this.creer([0, 1, 2, 4, 5][Math.random() * 5 | 0], p.x, p.z);
+      const V = this.vivants(), N = NIVEAUX[this.niveau], p = this.m.pointLibre(piece, V, pres, 13), z = this.creer(Math.random() * 3 | 0, p.x, p.z);
       z.cours = Math.random() < N.course; z.v = z.cours ? alea(2.1, 2.7) : N.vit * alea(.85, 1.25); const c = this.proche(z); if (c) z.rot = Math.atan2(c.x - z.x, c.z - z.z); this.em({ e: 'sortie', p: [p.x, p.z] });
     }
   }
@@ -50,6 +53,7 @@ export class Partie {
     }
     const V = this.vivants();
     switch (this.phase) {
+      case 'lobby': { const d = this.coop() > 1 ? 3 : 1.5; if (V.some(j => Math.hypot(j.x - PORTAIL.x, j.z - PORTAIL.z) < .95)) { if ((this.t += dt) >= d) this.commencer(this.depart); } else this.t = Math.max(0, this.t - dt * 2); this.charge = this.t / d; break; }
       case 'annonce': if ((this.t -= dt) <= 0) this.lancer(); break;
       case 'vague': {
         const cap = Math.min(this.max, 7 + this.niveau * 2 + 3 * (this.coop() - 1)); this.cad -= dt;
@@ -104,5 +108,5 @@ export class Partie {
     if (b.prochain <= 0 && d > 3.5 && b.charge <= 0) { b.prochain = alea(3.2, 5) - b.pal * .6; this.etat(b, C.TIR); return; }
     if (b.charge <= 0 && b.c === C.COURSE) va(); this.avancer(b, c, b.charge > 0 ? 3.5 : 1.35 + b.pal * .2, dt, .55);
   }
-  photo() { const r = q => Math.round(q * 100) / 100; return { z: [...this.z.values()].map(z => [z.id, z.type, r(z.x), r(z.z), r(z.rot), z.c, z.sn, r(z.v), r(z.taille)]), n: this.niveau, v: this.vague, ph: this.phase, r: this.reste + (this.phase === 'vague' ? this.actifs() : 0), po: this.m.ouvertes.map(Number), b: this.boss && !mort(this.boss.c) ? r(this.boss.hp / this.boss.hpm) : -1, tu: this.tues, te: this.tetes }; }
+  photo() { const r = q => Math.round(q * 100) / 100; return { z: [...this.z.values()].map(z => [z.id, z.type, r(z.x), r(z.z), r(z.rot), z.c, z.sn, r(z.v), r(z.taille)]), n: this.niveau, v: this.vague, ph: this.phase, r: this.reste + (this.phase === 'vague' ? this.actifs() : 0), po: this.m.ouvertes.map(Number), b: this.boss && !mort(this.boss.c) ? r(this.boss.hp / this.boss.hpm) : -1, tu: this.tues, te: this.tetes, ...(this.phase === 'lobby' && { d: this.depart, c: r(this.charge || 0) }) }; }
 }

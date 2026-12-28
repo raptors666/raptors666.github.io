@@ -1,7 +1,7 @@
 """Petit constructeur de maillages (boites, solides de revolution, polygones extrudes) pour Blender."""
 import bpy, bmesh, math, numpy as np
 from mathutils import Matrix, Vector
-TILE=dict(parquet=2,tapisserie=2.4,damier=2.6,pierre=2.2,platre=3,boiserie=1.4,tapis=1.6)
+TILE=dict(parquet=2,tapisserie=2.4,damier=2.6,pierre=2.2,platre=3,boiserie=1.4,tapis=1.6,cloison=2.4,pont=2.)
 MATS={}
 def lin(c): return tuple(c)+(1,)
 def material(n,texdir=None):

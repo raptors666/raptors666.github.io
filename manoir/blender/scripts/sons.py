@@ -80,6 +80,14 @@ def musique(n,bpm,bars,basse,pat,mel,seed,drive):
     x=rev(x,1.8,.18)[:int(d*S)+int(1.5*S)]; k=int(1.5*S); y=x[:int(d*S)].copy(); y[:k]+=x[int(d*S):int(d*S)+k]*np.linspace(1,0,k); out(n,np.tanh(y*.9),.8,True,'80k')
 def combat(): musique('combat',112,8,(36.7,36.7,43.65,34.65),'X.xXx.X.x.X.xXx.',((147,220),(147,233),(175,262),(139,208)),70,2.)
 def boss(): musique('boss',138,8,(32.7,32.7,38.9,34.65,32.7,32.7,46.2,49),'XxXxX.XxXxX.XxXX',((131,196,311),(131,208,311),(156,233,370),(139,208,330)),80,3.2)
+def station():
+    # bourdonnement de machines, souffle, bips lointains et tole qui travaille
+    d=28; t=T(d); r=R(90); w=lambda f:np.interp(t,np.linspace(0,d,int(d*f)+3),r.uniform(size=int(d*f)+3)); x=sum(a*np.sin(2*np.pi*f*t+w(.2)*4) for f,a in((40,1.),(60,.8),(60.4,.7),(120.5,.25),(181,.10)))*(.7+.3*w(.4)); x=x*.5+bp(r.normal(size=len(t)),180,900)*.35*(.5+w(.3))
+    for a in(3.1,3.35,11.6,11.85,12.1,19.4): q=T(.12); i=int(a*S); y=np.sin(2*np.pi*(1180 if a<15 else 880)*q)*env(q,.004,.05)*.10; x[i:i+len(q)]+=y
+    for a in(7.2,15.8,22.3): q=T(2.6); i=int(a*S); f=r.uniform(70,130); y=sum(np.sin(2*np.pi*f*k*(1-.12*q)*q+k)/k**.8 for k in(1,2.3,3.7,5.1))*env(q,.25,.7)*.28*(1+.6*np.sin(q*31)); x[i:i+len(q)]+=y
+    out('station',boucle(rev(x,1.2,.12)[:len(t)],3),.75,True)
+def vitre():
+    t=T(.5); x=np.sin(2*np.pi*np.cumsum(95*np.exp(-t*9)+60)/S)*env(t,.002,.10)*1.2+bp(R(91).normal(size=len(t)),900,2600)*env(t,.001,.03)*1.1+sum(np.sin(2*np.pi*f*t)*env(t,.001,.09)*.16 for f in(742,1310,2190)); out('vitre',rev(x,.7,.25),.85)
 if __name__=='__main__':
-    F=[tir,impact,tete,recharge,vide,grognes,attaque,morts,porte,rugit,frappe,boule,explosion,blesse,pas,vague,victoire,defaite,ambiance,combat,boss]
+    F=[globals()[n] for n in sys.argv[2:]] or [tir,impact,tete,recharge,vide,grognes,attaque,morts,porte,rugit,frappe,boule,explosion,blesse,pas,vague,victoire,defaite,ambiance,combat,boss,station,vitre]
     with Pool(4) as p: [q.get() for q in [p.apply_async(f) for f in F]]
