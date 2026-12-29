@@ -1,0 +1,17 @@
+{
+  "id": "/manoir/",
+  "name": "Le Manoir du Comte",
+  "short_name": "Le Manoir",
+  "description": "Jeu de zombies en VR : seul ou à deux, casque et PC.",
+  "lang": "fr",
+  "start_url": "/manoir/",
+  "scope": "/manoir/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#07090f",
+  "theme_color": "#07090f",
+  "icons": [
+    { "src": "assets/icone/192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icone/512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

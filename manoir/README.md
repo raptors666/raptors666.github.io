@@ -47,3 +47,7 @@ Modèles, textures et sons créés pour ce jeu, sauf :
 - sons du blaster : fichiers « blaster 2 » (freesound_community) et « blaster fx » (soundreality), raccourcis.
 
  Moteur 3D : three.js r188 (MIT). Réseau : PeerJS 1.5.5 (MIT), serveur public 0.peerjs.com.
+
+## Application pour le casque
+
+Le jeu existe aussi en application Quest (`io.github.raptors666.manoir`), faite avec l'outil officiel de Meta (`@meta-quest/bubblewrap-core`, mode fenêtre). Elle ouvre cette page : il faut Internet, et chaque mise à jour du site met aussi l'application à jour. `/.well-known/assetlinks.json`, à la racine du site, prouve que l'application et le site vont ensemble : ne pas le supprimer. La clé de signature n'est pas dans ce dépôt, qui est public.

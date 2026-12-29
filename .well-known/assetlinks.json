@@ -1,0 +1,9 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.raptors666.manoir",
+        "sha256_cert_fingerprints": ["56:78:0C:B5:A1:7F:34:C0:80:88:67:CE:08:E9:C4:85:C1:2C:80:4E:C7:D2:1D:B8:B5:C8:88:92:28:9E:F8:59"]
+      }
+    }]
+
