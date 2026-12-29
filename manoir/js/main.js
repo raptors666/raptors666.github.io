@@ -6,6 +6,7 @@ import { Effets } from './effets.js';
 import { Partie, C, mort, NIVEAUX, DEPARTS } from './partie.js';
 import { sons } from './sons.js';
 import { Station } from './station.js';
+import { voix } from './voix.js';
 import { net } from './reseau.js';
 const $ = i => document.getElementById(i), V3 = THREE.Vector3, Q4 = THREE.Quaternion, P = new URLSearchParams(location.search);
 const lire = (k, d) => { try { return localStorage.getItem('manoir.' + k) ?? d; } catch { return d; } }, ecrire = (k, v) => { try { localStorage.setItem('manoir.' + k, v); } catch { /* stockage bloque */ } };
@@ -52,12 +53,15 @@ function construire() {
 let vrOk = false; async function vrPossible() { try { vrOk = await navigator.xr?.isSessionSupported('immersive-vr') || false; } catch { vrOk = false; } }
 function menuNiveaux() { const m = Math.max(+lire('niveau', 0), P.has('test') ? 4 : 0), s = $('niv'); s.innerHTML = ''; NOMS.slice(0, 5).forEach((n, i) => { const o = new Option(`${i + 1}. ${n}`, i, false, i === Math.min(m, 4)); o.disabled = i > m; s.add(o); }); $('diff').value = lire('diff', 'normal'); }
 const info = t => { $('info').textContent = t; };
-function pret(code) { $('accueil').hidden = true; $('pret').hidden = false; $('codeBloc').hidden = !code; $('codeTxt').textContent = code || ''; $('bVR').hidden = !vrOk; $('bEcran').classList.toggle('p', !vrOk); }
+function pret(code) { $('accueil').hidden = true; $('pret').hidden = false; $('codeBloc').hidden = !code; $('codeTxt').textContent = code || ''; $('bVR').hidden = !vrOk; $('microBloc').hidden = net.role === 'solo'; if (net.role !== 'solo' && lire('micro', '') === '1' && voix.etat === 'absent') voix.activer().then(majMicro); majMicro(); $('bEcran').classList.toggle('p', !vrOk); }
 const occupe = v => document.querySelectorAll('#accueil button').forEach(b => { b.disabled = v; });
 $('bSolo').onclick = () => { net.role = 'solo'; info(''); pret(''); };
 $('bCreer').onclick = async () => { occupe(true); info('Création de la partie…'); try { const c = await net.heberger(); info(''); pret(c); } catch (e) { info(e.message); } occupe(false); };
 const rejoindre = async s => { const c = $('code').value; if (c.trim().length !== 4) return info('Le code a 4 lettres.'); occupe(true); info('Connexion…'); try { spec = s; await net.rejoindre(c); net.envoyer({ k: 'salut', spec: s }); info(''); if (s) entrer(false); else pret(''); } catch (e) { info(e.message); spec = false; } occupe(false); };
 $('fRej').onsubmit = e => { e.preventDefault(); rejoindre(false); }; $('bVoir').onclick = () => rejoindre(true); $('bRetour').onclick = () => location.reload();
+const majMicro = () => { const e = voix.etat; $('bMicro').textContent = { absent: 'Activer le micro', demande: 'Autorise le micro…', refuse: 'Réessayer le micro', ouvert: 'Micro activé', coupe: 'Micro coupé' }[e]; $('bMicro').classList.toggle('on', e === 'ouvert'); $('microTxt').textContent = e === 'refuse' ? 'Le micro est bloqué : autorise-le dans les réglages du navigateur. Tu entends quand même ton ami.' : 'Plus vous êtes proches dans le jeu, mieux vous vous entendez.'; };
+$('bMicro').onclick = async () => { const f = voix.basculer(); majMicro(); await f; ecrire('micro', voix.etat === 'ouvert' ? '1' : ''); majMicro(); };
+async function micro() { if (net.role === 'solo') return; if (vr && !voix.flux) return message('Micro non activé', 'Quitte la VR et active-le sur la page', 3); await voix.basculer(); message({ ouvert: 'Micro activé', coupe: 'Micro coupé', refuse: 'Micro bloqué par le navigateur' }[voix.etat] || '', '', 1.3); majMicro(); }
 $('bEcran').onclick = () => { if (etat === 'pause') reprendre(); else entrer(false); }; $('bVR').onclick = () => entrer(true);
 $('diff').onchange = e => ecrire('diff', e.target.value);
 async function entrer(enVR) {
@@ -71,7 +75,7 @@ async function entrer(enVR) {
       cam.rotation.set(0, 0, 0); arme.scale.setScalar(1);
     } catch (e) { vr = sons.vr = false; $('codeBloc').hidden = false; $('codeBloc').textContent = "La VR n'a pas pu démarrer : " + e.message; return; }
   } else if (!spec) { try { await $('c').requestPointerLock?.(); } catch { /* refuse : le clic suivant reessaiera */ } }
-  $('menu').hidden = true; $('hud').hidden = vr; const reprise = etat === 'pause'; etat = 'jeu'; await son; if (reprise) return;
+  $('menu').hidden = true; $('hud').hidden = vr; const reprise = etat === 'pause'; etat = 'jeu'; await son; if (reprise) return; if (net.role !== 'solo') { voix.demarrer(); if (net.role === 'hote') listeVoix(); else net.envoyer({ k: 'vp' }); }
   $('codeHud').textContent = net.role === 'solo' ? '' : 'Code ' + net.code.toUpperCase(); $('viseur').hidden = $('arme').hidden = $('vie').hidden = spec;
   if (net.role !== 'invite') { moiId = 0; partie = new Partie(monde, emettre, $('diff').value, QUEST ? 15 : 18); partie.joueur(0); for (const [id, s] of attente) partie.joueur(id, s); partie.lobby(+$('niv').value); } else { placer(vue.n || 0); net.envoyer({ k: 'pret' }); if (spec) message('Mode spectateur', 'Touche C : changer de caméra', 5); }
 }
@@ -104,7 +108,9 @@ function appliquer(e) {
 }
 // ---------- reseau ----------
 net.arrivee = () => {};
-net.depart = id => { if (net.role === 'invite') { message('Connexion perdue', 'Retour au menu…', 4); setTimeout(() => location.reload(), 3500); return; } attente.delete(id); absent(id); if (etat === 'jeu') message('Ton ami est parti', '', 3); };
+net.depart = id => { if (net.role === 'invite') { message('Connexion perdue', 'Retour au menu…', 4); setTimeout(() => location.reload(), 3500); return; } attente.delete(id); voixPrets.delete(id); listeVoix(); absent(id); if (etat === 'jeu') message('Ton ami est parti', '', 3); };
+// l'hote dit a chacun qui peut parler avec qui
+const voixPrets = new Set(); function listeVoix() { if (!voix.pret) return; const l = [[0, net.pair.id, 0], ...[...voixPrets].map(i => [i, net.cons.get(i)?.peer, +!!attente.get(i)]).filter(e => e[1])]; voix.maj(l, 0); net.envoyer({ k: 'v', l }); }
 // plus de nouvelles (casque enleve, page fermee) : il ne bloque pas la partie, et revient s'il se reconnecte
 function absent(id) { vuA.delete(id); partie?.retirer(id); const a = allies.get(id); if (a) { scene.remove(a.g); allies.delete(id); } net.envoyer({ k: 'parti', id }); }
 net.recu = (d, id) => {
@@ -112,11 +118,12 @@ net.recu = (d, id) => {
     if (d.k === 'salut') { attente.set(id, !!d.spec); net.envoyer({ k: 'moi', id }, id); }
     else if (d.k === 'pret') { if (partie && !partie.j.has(id)) { partie.joueur(id, attente.get(id)); const j = partie.j.get(id); j.x = camPos().x; j.z = camPos().z; } if (partie) net.envoyer({ k: 'e', e: { e: 'place', n: partie.niveau } }, id); if (etat === 'jeu') message(attente.get(id) ? 'Quelqu’un regarde la partie' : 'Ton ami est arrivé', '', 3); }
     else if (d.k === 'p') { vuA.set(id, T); if (partie && attente.has(id) && !partie.j.has(id)) { partie.joueur(id); message('Ton ami est de retour', '', 2); } const j = partie?.j.get(id); if (j && !j.spec) { j.x = d.p[0]; j.y = d.p[1]; j.z = d.p[2]; allie(id, d.p, d.f); } }
+    else if (d.k === 'vp') { voixPrets.add(id); listeVoix(); }
     else if (d.k === 'h') partie?.touche(d.id, d.z, id); else if (d.k === 'x') partie?.detruireBoule(d.id);
     else if (d.k === 'tir') { const e = { e: 'tir', id, o: d.o, d: d.d, r: d.r }; appliquer(e); for (const c of net.cons.keys()) if (c !== id) net.envoyer({ k: 'e', e }, c); }
     return;
   }
-  if (d.k === 'moi') moiId = d.id; else if (d.k === 'e') { if (etat !== 'menu') appliquer(d.e); }
+  if (d.k === 'moi') moiId = d.id; else if (d.k === 'v') voix.maj(d.l, moiId); else if (d.k === 'e') { if (etat !== 'menu') appliquer(d.e); }
   else if (d.k === 'parti') { const a = allies.get(d.id); if (a) { scene.remove(a.g); allies.delete(d.id); } }
   else if (d.k === 's') { vue = d; vuA.set(0, T); d.po.forEach((v, i) => monde.ouvrir(i, !!v)); for (const j of d.j) { if (j[0] === moiId) { pv = j[1]; bas = !!j[2]; rel = j[3]; } else if (j[4]) allie(j[0], j[4], j[5], j[1], !!j[2]); } }
 };
@@ -136,7 +143,7 @@ function reseau(dt) {
 }
 // ---------- entrees PC ----------
 const touches = new Set(); let lacet = 0, tangage = 0, feu = false, clic = false, torche = true, camSpec = 0;
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || etat !== 'jeu') return; touches.add(e.code); if (e.code === 'KeyR') recharger(); if (e.code === 'KeyF') torche = !torche; if (e.code === 'KeyC' && spec) camSpec ^= 1; if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || etat !== 'jeu') return; touches.add(e.code); if (e.code === 'KeyR') recharger(); if (e.code === 'KeyF') torche = !torche; if (e.code === 'KeyV' && !e.repeat) micro(); if (e.code === 'KeyC' && spec) camSpec ^= 1; if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); });
 addEventListener('keyup', e => touches.delete(e.code)); addEventListener('blur', () => { touches.clear(); feu = false; });
 addEventListener('mousemove', e => { if (etat !== 'jeu' || vr || !document.pointerLockElement) return; lacet -= e.movementX * .0021; tangage = Math.max(-1.45, Math.min(1.45, tangage - e.movementY * .0021)); });
 $('c').addEventListener('mousedown', e => { if (etat !== 'jeu' || vr || spec) return; if (!document.pointerLockElement && !P.has('test')) { $('c').requestPointerLock?.(); return; } if (e.button === 0) feu = clic = true; }); addEventListener('mouseup', () => { feu = false; });
@@ -179,7 +186,7 @@ function entreesVR(dt) {
     const g = src.gripSpace && f.getPose(src.gripSpace, ref), r = f.getPose(src.targetRaySpace, ref); if (g && r) { m.visible = true; const p = g.transform.position, o = r.transform.orientation; m.position.set(p.x, p.y, p.z); m.quaternion.set(o.x, o.y, o.z, o.w); }
     const G = src.gamepad, B = i => (G.buttons[i]?.value ?? 0) > .5, front = (i) => { const k = h + i, v = B(i), a = prec[k]; prec[k] = v; return v && !a; }, tient = (h === 'right') === droite;
     if (front(0)) { if (tient) clic = true; else droite = h === 'right'; } if (tient) feu = B(0) && etat === 'jeu';
-    if (front(1)) recharger(); const b4 = front(4), b5 = front(5); if (b4 || b5) { if (h === 'left') torche = !torche; else recharger(); }
+    if (front(1)) recharger(); const b4 = front(4), b5 = front(5); if (b4 || b5) { if (h === 'right') recharger(); else if (b5 && net.role !== 'solo') micro(); else torche = !torche; }
     const ax = G.axes[2] ?? 0, ay = G.axes[3] ?? 0;
     if (h === 'left') { if (front(3)) sprint = !sprint; mx = Math.abs(ax) > .15 ? ax : 0; my = Math.abs(ay) > .15 ? ay : 0; if (!mx && !my) sprint = false; }
     else {
@@ -221,7 +228,7 @@ function alliesMaj(dt) {
   const k = Math.min(1, dt * 14); let l = null;
   for (const [id, a] of allies) {
     for (const [o, i] of [[a.tete, 0], [a.arme, 7], [a.g2, 14]]) { v1.fromArray(a.n, i); if (o.position.distanceTo(v1) > 2) o.position.copy(v1); else o.position.lerp(v1, k); o.quaternion.slerp(q1.fromArray(a.n, i + 3), k); }
-    a.corps.position.copy(a.tete.position); a.corps.position.y -= .24; v1.copy(AV).applyQuaternion(a.tete.quaternion); a.corps.rotation.y = Math.atan2(-v1.x, -v1.z); const suivi = spec && !camSpec && a === allies.values().next().value; a.tete.visible = a.corps.visible = !suivi; if (a.f) l = a; if (partie) { const j = partie.j.get(id); if (j) { a.hp = j.hp; a.bas = j.bas; } }
+    { if (!a.bulle) { a.bulle = new THREE.Mesh(new THREE.RingGeometry(.035, .05, 20), new THREE.MeshBasicMaterial({ color: 0x6ab8ff, fog: false, transparent: true, side: THREE.DoubleSide })); a.g.add(a.bulle); } const n = voix.liens.get(id)?.n ?? 0; a.bulle.visible = voix.parle(id) && !spec; if (a.bulle.visible) { a.bulle.position.copy(a.tete.position); a.bulle.position.y += .34; a.bulle.lookAt(camPos()); a.bulle.scale.setScalar(1 + Math.min(1.2, n * 9)); } } a.corps.position.copy(a.tete.position); a.corps.position.y -= .24; v1.copy(AV).applyQuaternion(a.tete.quaternion); a.corps.rotation.y = Math.atan2(-v1.x, -v1.z); const suivi = spec && !camSpec && a === allies.values().next().value; a.tete.visible = a.corps.visible = !suivi; if (a.f) l = a; if (partie) { const j = partie.j.get(id); if (j) { a.hp = j.hp; a.bas = j.bas; } }
   }
   const L = lampes[1]; L.visible = allies.size > 0; if (l) { L.position.set(0, .024, -.21).applyQuaternion(l.arme.quaternion).add(l.arme.position); L.target.position.set(0, 0, -5).applyQuaternion(l.arme.quaternion).add(l.arme.position); L.intensity = 10; } else L.intensity = 0;
   if (spec) { const a = allies.values().next().value; if (a) { rig.position.set(0, 0, 0); if (camSpec) { v1.set(.5, .5, 2.1).applyAxisAngle(new V3(0, 1, 0), a.corps.rotation.y).add(a.tete.position); const d = v2.subVectors(v1, a.tete.position), D = d.length(); d.normalize(); v1.copy(a.tete.position).addScaledVector(d, Math.max(.3, monde.rayon(a.tete.position, d, D) - .15)); cam.position.lerp(v1, k * .5); cam.lookAt(v2.copy(AV).applyQuaternion(a.tete.quaternion).multiplyScalar(4).add(a.tete.position)); } else { cam.position.lerp(a.tete.position, k); cam.quaternion.slerp(a.tete.quaternion, k * .6); } } }
@@ -236,12 +243,14 @@ function hud(dt) {
   if (lob) station.afficher(vue.c > .02 ? 'TRANSFERT EN COURS' : `NIVEAU ${vue.d + 1} : ${NOMS[vue.d].toUpperCase()}`, vue.c > .02 ? '█'.repeat(Math.ceil(vue.c * 16)).padEnd(16, '░') : 'Entre dans le portail pour commencer', net.role === 'solo' ? 'Partie solo' : `Joueurs : ${nj}   ·   Code ${net.code.toUpperCase()}`, false);
   if (!vr) {
     $('msg').style.opacity = msgT > 0 ? 1 : 0; $('msg').style.top = lob ? '64%' : ''; $('hNiv').textContent = titre; $('hVague').textContent = st; $('boss').hidden = vue.b < 0; $('boss').querySelector('u').style.width = Math.max(0, vue.b * 100) + '%'; $('vie').querySelector('u').style.width = pv + '%'; $('vie').querySelector('b').textContent = Math.ceil(pv); $('arme').querySelector('b').textContent = tRech > 0 ? '…' : mun; $('degats').style.opacity = Math.max(rouge * .8, bas ? .85 : pv < 35 ? .35 : 0);
-    const a = allies.values().next().value; $('ami').hidden = !a || spec; if (a) $('ami').querySelector('u').style.width = a.hp + '%';
+    const a = allies.values().next().value; $('ami').hidden = !a || spec; if (a) $('ami').querySelector('u').style.width = a.hp + '%'; $('ami').classList.toggle('parle', !!a && voix.parle(allies.keys().next().value));
+    const e = net.role === 'solo' ? '' : { ouvert: 'Micro ouvert', coupe: 'Micro coupé', demande: 'Micro…' }[voix.etat] || 'Micro éteint'; $('micro').hidden = !e; $('micro').textContent = e + ' (V)'; $('micro').className = voix.etat === 'ouvert' ? (voix.niveauMoi > .012 ? 'on parle' : 'on') : '';
   }
   const u = voile.material.uniforms; if (!bouge) noir = Math.max(0, noir - dt * 5); u.n.value = vr ? noir : 0; u.r.value = vr ? Math.max(rouge * .8, pv < 35 ? .35 : 0) : 0; u.b.value = vr && bas ? .5 : 0; voile.visible = vr && (u.n.value + u.r.value + u.b.value > .01); eMun.m.visible = eVie.m.visible = vr;
   if (vr) {
     eMun.dessin(tRech > 0 ? 'r' : '' + mun, (c, w, h) => { c.fillStyle = tRech > 0 ? '#ffb347' : mun < 9 ? '#ff6a4d' : '#a9dcff'; c.font = '64px Georgia'; c.textAlign = 'center'; c.fillText(tRech > 0 ? '…' : mun, w / 2, h * .82); });
-    eVie.dessin(`${Math.ceil(pv)}|${st}|${vue.b}`, (c, w, h) => { c.fillStyle = '#070a12d8'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a1212'; c.fillRect(14, 14, w - 28, 34); c.fillStyle = pv < 35 ? '#ff4b33' : '#d8452f'; c.fillRect(14, 14, (w - 28) * pv / 100, 34); c.fillStyle = '#fff'; c.font = '26px Georgia'; c.fillText('Vie ' + Math.ceil(pv), 22, 40); c.font = '22px Georgia'; c.fillStyle = '#e6dfd0'; c.fillText(vue.ph === 'vague' ? `Vague ${vue.v + 1}/${N.length}` : lob ? 'Station' : `Niveau ${vue.n + 1}/5`, 14, 80); c.fillText(vue.ph === 'vague' ? `Reste ${vue.r}` : vue.b >= 0 ? `Comte ${Math.ceil(vue.b * 100)} %` : '', 14, 110); });
+    const mic = net.role === 'solo' ? '' : voix.etat !== 'ouvert' ? 'micro coupé' : voix.niveauMoi > .012 ? '● micro' : '○ micro';
+    eVie.dessin(`${Math.ceil(pv)}|${st}|${vue.b}|${mic}`, (c, w, h) => { c.fillStyle = '#070a12d8'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a1212'; c.fillRect(14, 14, w - 28, 34); c.fillStyle = pv < 35 ? '#ff4b33' : '#d8452f'; c.fillRect(14, 14, (w - 28) * pv / 100, 34); c.fillStyle = '#fff'; c.font = '26px Georgia'; c.fillText('Vie ' + Math.ceil(pv), 22, 40); c.font = '22px Georgia'; c.fillStyle = '#e6dfd0'; c.fillText(vue.ph === 'vague' ? `Vague ${vue.v + 1}/${N.length}` : lob ? 'Station' : `Niveau ${vue.n + 1}/5`, 14, 80); c.fillText(vue.ph === 'vague' ? `Reste ${vue.r}` : vue.b >= 0 ? `Comte ${Math.ceil(vue.b * 100)} %` : '', 14, 110); if (mic) { c.textAlign = 'right'; c.font = '20px Georgia'; c.fillStyle = voix.etat === 'ouvert' ? '#7fd0ff' : '#ff8a70'; c.fillText(mic, w - 14, 110); c.textAlign = 'left'; } });
     const M = eMsg.m; M.visible = msgT > 0; if (M.visible) { eMsg.dessin(msgA.join('|'), (c, w, h) => { c.textAlign = 'center'; c.shadowColor = '#000'; c.shadowBlur = 16; c.fillStyle = '#fff3df'; c.font = '104px Georgia'; c.fillText(msgA[0], w / 2, 170, w - 30); c.fillStyle = '#9fd0ff'; c.font = '50px Georgia'; c.fillText(msgA[1], w / 2, 260, w - 30); }); M.material.opacity = Math.min(1, msgT * 2.5); const p = camPos(); cam.getWorldDirection(v1); v1.y = 0; v1.normalize(); v2.copy(p).addScaledVector(v1, 2.1); v2.y = p.y + .3; if (M.position.distanceTo(v2) > 3) M.position.copy(v2); else M.position.lerp(v2, Math.min(1, dt * 4)); M.lookAt(p); }
   }
 }
@@ -259,8 +268,8 @@ function pas(dt) {
       if (partie) { const j = partie.j.get(0), p = camPos(); j.x = p.x; j.y = p.y; j.z = p.z; partie.tick(dt); vue = partie.photo(); } vuesMaj(dt, vue.z); alliesMaj(dt); fx.animer(dt, testBalle); reseau(dt);
     } hud(dt);
   }
-  cam.updateWorldMatrix(true, false); const p = camPos(); monde.animer(dt, T, p.x, p.z); station.animer(dt, vue.ph === 'lobby' ? vue.c || 0 : 0); sons.oreille(cam.matrixWorld);
+  cam.updateWorldMatrix(true, false); const p = camPos(); monde.animer(dt, T, p.x, p.z); station.animer(dt, vue.ph === 'lobby' ? vue.c || 0 : 0); sons.oreille(cam.matrixWorld); { const ici = monde.courante; voix.animer(dt, T, p, i => allies.get(i)?.tete.position || null, q => { if (monde.pieceDe(q.x, q.z) === ici) return false; const d = v4.subVectors(q, p), L = d.length(); return monde.rayon(p, d.normalize(), L) < L - .3; }); }
   const L = lampes[0]; if (torche && etat !== 'menu' && !spec && arme.visible) { arme.updateWorldMatrix(true, false); L.position.set(0, .024, -.21).applyMatrix4(arme.matrixWorld); L.target.position.set(0, .024, -5).applyMatrix4(arme.matrixWorld); L.intensity = 11; } else L.intensity = 0;
 }
-if (P.has('test')) window.__jeu = { THREE, scene, cam, rig, R, monde, vues, net, allies, sons, perf, fx: () => fx, partie: () => partie, vue: () => vue, pas, arme, regler: (a, b) => { lacet = a; tangage = b; }, tir: v => { feu = v; }, stats: () => ({ etat, vr, spec, pv, bas, mun, droite, moiId, msg: msgA, lacet }), entrer };
+if (P.has('test')) window.__jeu = { THREE, scene, cam, rig, R, monde, vues, net, allies, sons, voix, perf, fx: () => fx, partie: () => partie, vue: () => vue, pas, arme, regler: (a, b) => { lacet = a; tangage = b; }, tir: v => { feu = v; }, stats: () => ({ etat, vr, spec, pv, bas, mun, droite, moiId, msg: msgA, lacet }), entrer };
 charger();

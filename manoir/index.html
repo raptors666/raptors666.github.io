@@ -17,6 +17,7 @@
   <div id="vie"><span>Vie</span><i><u></u></i><b></b></div>
   <div id="ami" hidden><span>Coéquipier</span><i><u></u></i></div>
   <div id="arme"><b></b><span>Énergie</span></div>
+  <div id="micro" hidden></div>
   <div id="msg" role="status"></div><div id="codeHud"></div>
 </div>
 <main id="menu">
@@ -30,8 +31,9 @@
     <form id="fRej"><input id="code" maxlength="4" size="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Code de la partie"><button id="bRej">Rejoindre</button><button id="bVoir" type="button">Regarder</button></form>
     <p id="info" role="status"></p>
     <details><summary>Commandes</summary>
-      <p><b>Casque</b> : gâchette = un tir, gâchette maintenue = rafales de 4, bouton latéral = recharger, joystick gauche = marcher, joystick droit = tourner, joystick droit vers l'avant = se téléporter, X ou Y = lampe. La gâchette de l'autre main change le blaster de main.</p>
-      <p><b>PC</b> : ZQSD ou WASD = marcher, souris = viser, clic = un tir, clic maintenu = rafales de 4, R = recharger, Maj = courir, F = lampe, Échap = pause.</p>
+      <p><b>Casque</b> : gâchette = un tir, gâchette maintenue = rafales de 4, bouton latéral = recharger, joystick gauche = marcher, joystick droit = tourner, joystick droit vers l'avant = se téléporter, X = lampe, Y = couper ou rouvrir le micro (à deux). La gâchette de l'autre main change le blaster de main.</p>
+      <p><b>PC</b> : ZQSD ou WASD = marcher, souris = viser, clic = un tir, clic maintenu = rafales de 4, R = recharger, Maj = courir, F = lampe, V = micro (à deux), Échap = pause.</p>
+      <p><b>Voix</b> : active le micro avant d'entrer dans la partie. La voix de ton ami vient de l'endroit où il est, et s'éteint au-delà de 18 mètres.</p>
       <p>Corps : 4 balles. Tête : 2 balles.</p></details>
     <details><summary>Crédits</summary>
       <p>Deux des zombies sont adaptés de modèles Sketchfab sous licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> : <a href="https://sketchfab.com/3d-models/zombie-game-ready-lowpoly-psx-ps2-9a1ea69da99843c2b9e3c1821e6728c0">Zombie (Game Ready / LowPoly / PSX / PS2)</a> de xqspx et <a href="https://sketchfab.com/3d-models/zombi-bf2562338f7a40be800623c3af7f7c99">zombi</a> de stasbelyk13 (squelette, maillage et textures modifiés).</p>
@@ -39,6 +41,7 @@
   </section>
   <section id="pret" hidden>
     <p id="codeBloc" hidden>Code de la partie <strong id="codeTxt"></strong><small>Ton ami ouvre la même page, tape ce code, puis «&nbsp;Rejoindre&nbsp;» ou «&nbsp;Regarder&nbsp;».</small></p>
+    <p id="microBloc" hidden><button id="bMicro" type="button">Activer le micro</button><small id="microTxt"></small></p>
     <button id="bVR" class="p" hidden>Entrer en VR</button>
     <button id="bEcran">Jouer sur cet écran</button>
     <button id="bRetour" class="t">Retour au menu</button>

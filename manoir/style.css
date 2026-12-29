@@ -24,3 +24,5 @@ progress{width:100%;height:6px;appearance:none;border:0;background:#1a2133}progr
 #boss{position:absolute;top:22px;left:50%;transform:translateX(-50%);text-align:center;font-size:1.25rem}#boss i{width:min(520px,56vw)}#boss u{background:#3fce62}
 #msg{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%);text-align:center;font-size:clamp(1.5rem,3.6vw,2.7rem);line-height:1.2;opacity:0;transition:opacity .35s;width:90%}#msg small{display:block;font-size:.5em;color:#d8d0c0;margin-top:6px}
 #codeHud{position:absolute;top:20px;right:28px;letter-spacing:.12em;color:#8fc4ff}
+#micro{position:absolute;top:50px;right:28px;font-size:.9rem;color:#a99f90}#micro.on{color:#8fc4ff}#micro.parle{color:#fff;text-shadow:0 0 10px #3a8cff}#ami.parle span{color:#fff;text-shadow:0 0 10px #3a8cff}
+#microBloc{margin:0}#microBloc button.on{border-color:#3a8cff;color:#bfe0ff}#microBloc small{display:block;margin-top:8px;color:#a99f90}

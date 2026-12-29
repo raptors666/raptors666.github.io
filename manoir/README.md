@@ -16,7 +16,8 @@ Jeu de zombies en réalité virtuelle (Meta Quest 3S) et sur PC, seul ou à deux
 | Bouton latéral, A ou B | recharger |
 | Joystick gauche | marcher (clic : courir) |
 | Joystick droit | tourner ; vers l'avant puis relâcher : se téléporter |
-| X ou Y | lampe |
+| X | lampe |
+| Y | couper ou rouvrir le micro (à deux) |
 | Gâchette de l'autre main | prendre le blaster dans cette main |
 
 ## Avec un ami sur PC
@@ -24,7 +25,9 @@ Celui qui crée la partie donne son code à 4 lettres. Sur le PC, ouvre la même
 - **Rejoindre** : il joue avec toi ;
 - **Regarder** : le PC affiche ce que voit le joueur dans le casque (touche C : caméra extérieure).
 
-PC : ZQSD ou WASD pour marcher, souris pour viser, clic pour un tir (maintenu : rafales de 4), R pour recharger, Maj pour courir, F pour la lampe.
+PC : ZQSD ou WASD pour marcher, souris pour viser, clic pour un tir (maintenu : rafales de 4), R pour recharger, Maj pour courir, F pour la lampe, V pour le micro.
+
+Chat vocal de proximité : clique sur **Activer le micro** avant d'entrer dans la partie (surtout avant la VR) et accepte la demande du navigateur. La voix vient de l'endroit où est l'autre joueur, baisse avec la distance (plus rien à 18 m) et s'étouffe derrière les murs. Elle passe directement d'un appareil à l'autre, sans enregistrement. Un casque audio sur le PC évite l'écho.
 
 ## Règles
 - Salle d'attente : à deux, attendez-vous dans la station ; dès qu'un joueur reste 3 secondes dans le portail, tout le monde part.
