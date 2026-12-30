@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Méga Looping</title>
+<meta name="description" content="Construis ta montagne russe à la main et monte dedans : jeu VR gratuit pour Meta Quest, dans le navigateur.">
+<meta name="theme-color" content="#1b2a52"><link rel="canonical" href="https://raptors666.github.io/looping/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231b2a52'/><path d='M3 25h11a8 8 0 1 1 5 0h10' fill='none' stroke='%23ffc53d' stroke-width='3.4' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../manoir/lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<main id="page">
+  <h1>Méga<br>Looping</h1>
+  <p class="intro">Dessine ta montagne russe avec tes mains, puis monte dans le train.</p>
+  <button id="bVR" class="p" hidden>Entrer en VR</button>
+  <button id="bAR" hidden>Construire dans ma pièce</button>
+  <button id="bPC">Jouer sur cet écran</button>
+  <p id="sansVR" class="note" hidden>Pour la VR, ouvre cette page dans le navigateur de ton casque.</p>
+  <p id="info" role="alert"></p>
+  <details><summary>Commandes</summary>
+    <p><b>Casque.</b> Gâchette sur la boule jaune : dessiner le rail. Menu sur l'autre main. Bouton latéral : attraper l'île ; avec les deux mains, la tourner et l'agrandir. A : annuler. B : monter dans le train, ou en descendre. X : changer de vue pendant le tour. Joysticks : déplacer, tourner, zoomer.</p>
+    <p><b>PC.</b> Glisser la boule jaune : dessiner. Maj ou molette en même temps : monter, descendre. Glisser dans le vide : tourner. Clic droit : déplacer. Molette : zoomer. Ctrl+Z : annuler. Espace : monter dans le train. C : changer de vue. Échap : sortir.</p>
+  </details>
+</main>
+<div id="msg" role="status" hidden></div>
+<button id="sortir" hidden>Descendre du train</button>
+<noscript>Ce jeu a besoin de JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -19,6 +19,9 @@ Jeu de course de voitures 3D gratuit, jouable directement dans le navigateur.
 ## Le Manoir du Comte 🧟
 Jeu de zombies en VR (Meta Quest 3S) et sur PC, seul ou à deux : https://raptors666.github.io/manoir/ (détails : [manoir/README.md](manoir/README.md)).
 
+## Méga Looping 🎢
+Construis ta montagne russe à la main et monte dedans, en VR (Meta Quest 3S), en réalité mixte ou sur PC : https://raptors666.github.io/looping/ (détails : [looping/README.md](looping/README.md)).
+
 ## Mon Cloud ☁️
 Le dossier `cloud/` contient un site de stockage de fichiers avec comptes : https://raptors666.github.io/cloud/ (installation : [cloud/README.md](cloud/README.md)).
 
