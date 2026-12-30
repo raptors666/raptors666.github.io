@@ -1,5 +1,5 @@
 // Sons positionnels (casque VR : HRTF) et musique
-const LISTE = ['tir', 'rafale', 'impact', 'tete', 'recharge', 'vide', 'grogne1', 'grogne2', 'grogne3', 'grogne4', 'grogne5', 'attaque', 'mort1', 'mort2', 'porte', 'boss_rugit', 'boss_frappe', 'boule', 'explosion', 'blesse', 'pas1', 'pas2', 'vague', 'victoire', 'defaite', 'ambiance', 'combat', 'boss', 'station', 'vitre'];
+const LISTE = ['tir', 'rafale', 'impact', 'tete', 'recharge', 'vide', 'tir_ak', 'tir_mitraillette', 'tir_revolver', 'tir_pompe', 'pompe', 'chargeur', 'grogne1', 'grogne2', 'grogne3', 'grogne4', 'grogne5', 'attaque', 'mort1', 'mort2', 'porte', 'boss_rugit', 'boss_frappe', 'boule', 'explosion', 'blesse', 'pas1', 'pas2', 'vague', 'victoire', 'defaite', 'ambiance', 'combat', 'boss', 'station', 'vitre'];
 export const sons = {
   buf: {}, mus: {}, vol: 1, n: 0,
   async charger(maj) { this.brut = {}; await Promise.all(LISTE.map(async n => { this.brut[n] = await (await fetch(`assets/sons/${n}.mp3`)).arrayBuffer(); maj(); })); },

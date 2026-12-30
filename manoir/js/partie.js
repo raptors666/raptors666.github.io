@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PORTAIL } from './station.js';
 export const C = { SORTIE: 0, MARCHE: 1, COURSE: 2, ATTAQUE: 3, TOUCHE: 4, MORT_AV: 5, MORT_AR: 6, MORT_TETE: 7, ATTENTE: 8, TIR: 9, RUGIT: 10, MORT_BOSS: 11 };
 export const mort = c => (c >= 5 && c <= 7) || c === 11;
-// PV : 4 au corps = 4 balles (une rafale) ; tete = 2 points = 2 balles
+// PV : 4 au corps = 4 balles de blaster (une rafale) ; tete = 2 points = 2 balles. Les autres armes : voir deg dans armes.js
 export const PV = 4, PV_BOSS = 420;
 export const NIVEAUX = [
   { v: [6, 10], course: 0, vit: .95 }, { v: [10, 14, 18], course: .1, vit: 1.05 }, { v: [12, 18, 24], course: .2, vit: 1.1 }, { v: [16, 24, 32], course: .35, vit: 1.15 }, { v: [20, 'boss'], course: .3, vit: 1.15 }];
@@ -35,9 +35,9 @@ export class Partie {
     }
   }
   proche(z) { let b = null, d = 1e9; for (const j of this.vivants()) { const q = Math.hypot(j.x - z.x, j.z - z.z); if (q < d) { d = q; b = j; } } if (b) b.dq = d; return b; }
-  touche(id, zone, pid) { // une balle a touche
+  touche(id, zone, pid, deg = 1) { // une balle a touche
     const z = this.z.get(id); if (!z || mort(z.c)) return;
-    z.hp -= zone === 'tete' ? 2 : 1;
+    z.hp -= (zone === 'tete' ? 2 : 1) * deg;
     if (z.hp <= 0) {
       if (z === this.boss) return this.finBoss();
       this.tues++; if (zone === 'tete') this.tetes++; this.etat(z, zone === 'tete' ? C.MORT_TETE : Math.random() < .5 ? C.MORT_AV : C.MORT_AR); this.em({ e: 'mort', id, tete: zone === 'tete', par: pid, p: [z.x, z.z] });
