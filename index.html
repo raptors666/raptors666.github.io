@@ -52,7 +52,7 @@
   .stepper button { width:40px; height:40px; font-size:22px; font-weight:900; background:var(--glass); color:#fff; border:1px solid var(--line); cursor:pointer; border-radius:4px; }
   .stepper button:hover { background:var(--accent); }
   .stepper .val { font-size:26px; font-weight:900; min-width:40px; text-align:center; }
-  .swatches { display:flex; gap:8px; }
+  .swatches { display:flex; flex-wrap:wrap; gap:8px; max-width:360px; }
   .sw { width:36px; height:36px; border-radius:50%; cursor:pointer; border:3px solid transparent; box-shadow:0 2px 8px #0008; }
   .sw.sel { border-color:#fff; transform:scale(1.15); }
   .keys { display:grid; grid-template-columns:auto 1fr; gap:10px 22px; background:var(--glass); padding:22px; border-radius:6px; font-size:15px; }
@@ -216,7 +216,7 @@
     </div>
     <div class="row"><button class="btn small" data-go="pMain">Retour</button></div>
   </div>
-  <div class="footer">Sons : OpenGameArt.org — domasx2, qubodup et autres (voir CREDITS.txt) · Moteur 3D : three.js</div>
+  <div class="footer">Sons : OpenGameArt.org — domasx2, qubodup et autres (voir CREDITS.txt) · Voiture : « Porsche GT3 RS » par Black Snow (CC-BY) · Moteur 3D : three.js</div>
 </div>
 
 <!-- HUD -->
@@ -258,6 +258,7 @@
 <script src="decor.js"></script>
 <script src="fx.js"></script>
 <script src="physics.js"></script>
+<script src="car.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
