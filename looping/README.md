@@ -20,7 +20,13 @@ Jeu de montagnes russes en réalité virtuelle (Meta Quest 3S), en réalité mix
 | Joysticks | se déplacer / tourner et zoomer |
 
 ## Dans ta chambre
-Le casque connaît tes murs et tes meubles si tu as fait la **Configuration de l'espace** (Paramètres du casque, ou bouton « Scanner ma chambre » dans l'onglet Plus). Accepte la demande d'accès aux données spatiales. Les poteaux se posent alors sur tes meubles et le train peut s'écraser dessus. Bouton latéral : déplacer le circuit ; à deux mains : changer sa taille. Pendant le tour, tu es tout petit : le jeu affiche une copie géante de ta chambre (formes simples), car le casque ne peut pas agrandir l'image de ses caméras.
+1. **Scanner ma chambre** ouvre le scan de pièce du casque (murs, puis meubles à ajouter). Accepte l'accès aux données spatiales. Si le bouton ne marche pas : Paramètres du casque, Configuration de l'espace.
+2. Les murs trouvés s'affichent en bleu, les meubles en jaune. Appuie sur **Commencer**.
+3. Pose ta gare en visant le sol, le lit ou le bureau, puis tire la boule jaune.
+4. Le rail s'arrête au mur : vise alors un autre mur (ou le sol) et appuie, le train ressortira là par un portail.
+5. **Finir tout seul** ramène à la gare, par un portail si un mur ou un meuble gêne. **Lancer le train** : il tourne en boucle dans ta vraie chambre.
+
+Bouton latéral : déplacer le circuit ; à deux mains : changer sa taille. **Monter** : tu deviens tout petit, dans une copie géante de ta chambre en formes simples (le casque ne peut pas agrandir l'image de ses caméras).
 
 PC : les commandes sont sur la page d'accueil du jeu.
 

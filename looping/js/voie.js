@@ -34,17 +34,21 @@ function dubins(x0, z0, a0, x1, z1, a1, R) {
 }
 
 export class Voie {
-  constructor(sol = () => 0) { this.sol = sol; this.limite = LIMITE; this.choc = null; this.vider(); }
+  constructor(sol = () => 0) { this.sol = sol; this.limite = LIMITE; this.choc = null; this.mur = null; this.auMur = null; this.plafond = PLAFOND; this.vider(); }
   vider() { const g = x => ({ p: V(x, GARE.y, GARE.z), k: 'n', u: V(0, 1, 0) }); this.n = [g(GARE.x0), g(0), g(GARE.x1)]; this.ferme = false; this.calculer(); }
   get fin() { return this.n[this.n.length - 1]; }
   get finDir() { return this.tg[this.n.length - 1]; }
   // ----- edition -----
-  brider(p, large = 0) { const r = Math.hypot(p.x, p.z), m = this.limite + large; if (r > m) { p.x *= m / r; p.z *= m / r; } p.y = borne(p.y, this.sol(p.x, p.z) + 1.6, PLAFOND); return p; }
+  brider(p, large = 0) { const r = Math.hypot(p.x, p.z), m = this.limite + large; if (r > m) { p.x *= m / r; p.z *= m / r; } p.y = borne(p.y, this.sol(p.x, p.z) + 1.6, this.plafond); return p; }
+  bloque(pts) { if (!this.mur) return false; for (let i = 1; i < pts.length; i++) if (this.mur(pts[i - 1], pts[i])) return true; return false; } // un mur coupe-t-il ce chemin ?
   etendre(cible, k = 'n') { // un pas de dessin vers la main ; vrai si un noeud est ajoute
     if (this.ferme) return false; const a = this.fin.p, d = V().subVectors(cible, a), l = d.length(); if (l < PAS * 1.05) return false; d.divideScalar(l);
     const t = this.finDir, ang = t.angleTo(d); if (ang > 2.2) return false;
     const max = .62; if (ang > max) { const ax = V().crossVectors(t, d); if (ax.lengthSq() < 1e-6) ax.copy(HAUT); d.copy(t).applyAxisAngle(ax.normalize(), max); }
-    const p = this.brider(V().copy(a).addScaledVector(d, PAS)); if (p.distanceTo(a) < 2.5) return false;
+    const p = this.brider(V().copy(a).addScaledVector(d, PAS)); if (p.distanceTo(a) < 2.5) return false; this.auMur = null;
+    if (this.mur) { const v = V().subVectors(p, a).normalize(), h = this.mur(a, V().copy(p).addScaledVector(v, 1.4)); // le rail s'arrete au mur
+      if (h) { this.auMur = h; const r = h.p.distanceTo(a) - .5; if (r > 2) { p.copy(a).addScaledVector(v, r); this.n.push({ p, k }); this.calculer(); return true; } return false; }
+      const q = this.meuble?.(a, p); if (q) { const y = this.dessus(p.x, p.z) + 1.8; if (y - a.y > PAS * 1.3) return false; p.y = Math.max(p.y, y); } }
     this.n.push({ p, k }); this.calculer(); return true;
   }
   repere() { const t = this.finDir, f = V(t.x, 0, t.z); if (f.lengthSq() < .01) { const u = this.e[this.e.length - 1].u; f.set(-u.x * Math.sign(t.y), 0, -u.z * Math.sign(t.y)); } f.normalize(); return { f, d: V(-f.z, 0, f.x), o: this.fin.p.clone() }; }
@@ -54,8 +58,8 @@ export class Voie {
     const P = PIECES[nom], pts = P.pts({ h: this.hauteurFin() }); if (typeof pts === 'string') return pts;
     const { f, d, o } = this.repere(), dir = (a, h, r) => V().addScaledVector(f, a).addScaledVector(d, r).addScaledVector(HAUT, h), nv = [];
     let releve = 0; // si le terrain monte, toute la piece se souleve en douceur
-    for (const q of pts) { const p = dir(q[0], q[1], q[2]).add(o); releve = Math.max(releve, this.sol(p.x, p.z) + 1.6 - p.y); if (Math.hypot(p.x, p.z) > this.limite + 12) return 'Pas assez de place ici, tourne d\'abord'; if (p.y > PLAFOND + 5) return 'C\'est déjà trop haut !'; nv.push({ p, k: P.k || 'n', ...(q.length > 3 && { u: dir(q[3], q[4], q[5]).normalize() }) }); }
-    nv.forEach((n, i) => { n.p.y += releve * Math.min(1, (i + 1) / 3); }); this.n.push(...nv.filter(n => n.p.distanceTo(o) > 2)); this.calculer(); return '';
+    for (const q of pts) { const p = dir(q[0], q[1], q[2]).add(o); releve = Math.max(releve, this.sol(p.x, p.z) + 1.6 - p.y); if (Math.hypot(p.x, p.z) > this.limite + 12) return 'Pas assez de place ici, tourne d\'abord'; if (p.y > this.plafond + 5) return 'C\'est déjà trop haut !'; nv.push({ p, k: P.k || 'n', ...(q.length > 3 && { u: dir(q[3], q[4], q[5]).normalize() }) }); }
+    nv.forEach((n, i) => { n.p.y += releve * Math.min(1, (i + 1) / 3); }); if (this.bloque([o, ...nv.map(n => n.p)])) return 'Un mur bloque cette pièce : tourne, ou pose un portail'; this.n.push(...nv.filter(n => n.p.distanceTo(o) > 2)); this.calculer(); return '';
   }
   poserSaut(v) {
     if (!(v > 10)) return 'Il faut plus de vitesse pour sauter'; const { f, o } = this.repere(), nx = (a, h) => V().copy(o).addScaledVector(f, a).addScaledVector(HAUT, h);
@@ -64,19 +68,23 @@ export class Voie {
     do { p.addScaledVector(vel, .01); vel.y -= 9.81 * .01; T += .01; } while ((p.y > y - .8 || vel.y > 0) && p.y > this.sol(p.x, p.z) + 4 && T < 6);
     const q = vel.clone().normalize(), a = p.clone().addScaledVector(q, 5), h = V(q.x, 0, q.z).normalize();
     const b = a.clone().addScaledVector(h, 6).add(V(0, -1.2, 0)), c = b.clone().addScaledVector(h, 6);
-    if (Math.hypot(c.x, c.z) > this.limite + 12 || T < .5) { this.n.length = av; this.calculer(); return 'Pas assez de place pour atterrir'; }
+    if (Math.hypot(c.x, c.z) > this.limite + 12 || T < .5 || this.bloque([o, this.n[av + 2].p, p, a, b, c])) { this.n.length = av; this.calculer(); return 'Pas assez de place pour atterrir'; }
     for (const m of [a, b, c]) m.y = Math.max(m.y, this.sol(m.x, m.z) + 1.6);
     this.n.push({ p: p.clone().addScaledVector(q, -3), k: 'g', d: q }, { p: a, k: 'n' }, { p: b, k: 'n' }, { p: c, k: 'n' }); this.calculer(); return '';
   }
   poserPortail(p, dir) { const f = V(dir.x, 0, dir.z); if (f.lengthSq() < .01) f.copy(this.repere().f); f.normalize(); this.brider(p); const q = this.brider(p.clone().addScaledVector(f, 6), 10); this.n.push({ p, k: 'p', d: V().subVectors(q, p).normalize() }, { p: q, k: 'n' }); this.calculer(); }
+  poserSortie(h, avant) { // portail vise a la manette ; h = {p, n, mur}
+    const f = h.mur ? h.n.clone().setY(0).normalize() : V(avant.x, 0, avant.z).normalize(), p = h.p.clone().addScaledVector(f, h.mur ? .5 : 0); if (!h.mur) p.y += 2.5; this.brider(p); let l = 6.5; const m = this.mur?.(p, p.clone().addScaledVector(f, 9)); if (m) l = Math.max(3, m.p.distanceTo(p) - 2); this.auMur = null; this.n.push({ p, k: 'p', d: f.clone() }, { p: p.clone().addScaledVector(f, l), k: 'n' }); this.calculer(); }
   presGare() { if (this.ferme || this.n.length < 8) return false; const p = this.fin.p, t = this.finDir; return p.distanceTo(V(GARE.x0 - 6, GARE.y, GARE.z)) < 9 && t.x > .3; }
   fermer() { // rejoint la gare tout seul, avec des virages assez larges
     if (this.ferme) return ''; if (this.n.length < 5) return 'Dessine d\'abord un bout de rail'; const { f, o } = this.repere(), a = Math.atan2(f.z, f.x), xc = GARE.x0 - 7; let c;
     if (!(this.presGare() && xc - o.x < 6)) {
       for (const R of [13, 17, 22, 28]) { c = dubins(o.x, o.z, a, xc, GARE.z, 0, R); if (Math.abs(o.y - GARE.y) / c.L < .42) break; }
-      const n = Math.max(2, Math.round(c.L / 5.5));
+      const n = Math.max(2, Math.round(c.L / 5.5)), av = this.n.length;
       for (let i = 1; i <= n; i++) { const s = i / n, [x, z] = c.en(s * c.L), h = Math.min(1, s * 1.12); this.n.push({ p: V(x, Math.max(lerp(o.y, GARE.y, h * h * (3 - 2 * h)), this.sol(x, z) + 1.8), z), k: 'n' }); }
       this.fin.p.y = GARE.y;
+      if (this.mur) { const pts = [o, ...this.n.slice(av).map(q => q.p)]; let m = this.bloque(pts); for (let i = 1; !m && i < pts.length; i++) m = !!this.meuble(pts[i - 1], pts[i]);
+        if (m) { this.n.length = av; const g = V(GARE.x0, GARE.y, GARE.z), h = this.mur(g, V(GARE.x0 - 17, GARE.y, GARE.z)), l = h ? Math.max(5, h.p.distanceTo(g) - .5) : 15; this.n.push({ p: V(GARE.x0 - l, GARE.y, GARE.z), k: 'p', d: V(1, 0, 0) }); if (l > 9) this.n.push({ p: V(GARE.x0 - l / 2, GARE.y, GARE.z), k: 'n' }); this.parPortail = true; } } // un mur ou un meuble gene : retour par portail
     } else while (this.n.length > 6 && this.fin.p.x > GARE.x0 - 3.5) this.n.pop();
     this.ferme = true; this.calculer(); return '';
   }
