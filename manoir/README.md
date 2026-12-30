@@ -12,13 +12,15 @@ Jeu de zombies en réalité virtuelle (Meta Quest 3S) et sur PC, seul ou à deux
 
 | Manette | Action |
 |---|---|
-| Gâchette | un appui : un tir ; maintenue : rafales de 4 |
-| Bouton latéral, A ou B | recharger |
+| Gâchette (chaque main) | tirer avec l'arme de cette main |
+| B | menu des armes : pointer une arme, puis gâchette de la main qui doit la prendre |
+| Bouton latéral | recharger l'arme de cette main |
+| A | recharger les deux |
 | Joystick gauche | marcher (clic : courir) |
 | Joystick droit | tourner ; vers l'avant puis relâcher : se téléporter |
 | X | lampe |
 | Y | couper ou rouvrir le micro (à deux) |
-| Gâchette de l'autre main | prendre le blaster dans cette main |
+| Autre main vide, près du canon | tenir l'AK-47 ou le fusil à pompe à deux mains |
 
 ## Avec un ami sur PC
 Celui qui crée la partie donne son code à 4 lettres. Sur le PC, ouvre la même page, tape le code, puis :
@@ -36,7 +38,7 @@ Chat vocal de proximité : clique sur **Activer le micro** avant d'entrer dans l
 - Le Comte : vise la tête ou le cœur vert (dégâts doublés). Ses boules vertes se détruisent en leur tirant dessus.
 
 ## Blender
-- `blender/manoir_complet.blend` : tout le manoir meublé, la station spatiale, les 3 zombies et le boss animés, le blaster et les objets.
+- `blender/manoir_complet.blend` : tout le manoir meublé, la station spatiale, les 3 zombies et le boss animés, les 5 armes et les objets.
 - `blender/references/` : images de référence générées avant la modélisation.
 - `blender/scripts/` : scripts Python qui construisent les modèles, les textures, les lumières et les sons.
 
@@ -47,6 +49,18 @@ Modèles, textures et sons créés pour ce jeu, sauf :
 - sons du blaster : fichiers « blaster 2 » (freesound_community) et « blaster fx » (soundreality), raccourcis.
 
  Moteur 3D : three.js r188 (MIT). Réseau : PeerJS 1.5.5 (MIT), serveur public 0.peerjs.com.
+
+## Armes
+
+| Arme | Tir | Corps | Tête | Chargeur |
+|---|---|---|---|---|
+| Blaster | un clic = 1 tir, maintenu = rafales de 4 | 4 | 2 | 40 |
+| Revolver | un par clic | 2 | 1 | 6 |
+| Mitraillette | continu | 6 | 3 | 32 |
+| Fusil à pompe | un par clic, 8 plombs | 1 de près | 1 | 6 |
+| AK-47 | continu | 3 | 2 | 30 |
+
+Sur PC : E ouvre le menu, clic droit tire avec l'arme de la main gauche, 1 à 5 changent vite d'arme. Seul, le temps s'arrête pendant le choix. Les réglages sont dans `js/armes.js`.
 
 ## Application pour le casque
 
