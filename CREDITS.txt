@@ -11,3 +11,5 @@ Sons (OpenGameArt.org)
 
 Moteur 3D : three.js r149 (licence MIT) - https://threejs.org
 Multijoueur : PeerJS 1.5.4 (licence MIT) - https://peerjs.com (serveur de mise en relation gratuit 0.peerjs.com)
+Physique : Jolt Physics / JoltPhysics.js 1.1.2 par Jorrit Rouwe (licence MIT, texte dans lib/jolt-LICENSE.txt) - https://github.com/jrouwe/JoltPhysics.js
+Décor, matériaux, herbe, particules : générés par le jeu (decor.js, fx.js)

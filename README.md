@@ -7,6 +7,8 @@ Jeu de course de voitures 3D gratuit, jouable directement dans le navigateur.
 - 2 circuits (Vallée Verte, Canyon Rouge), jusqu'à 8 bots, 3 niveaux de difficulté
 - **Multijoueur avec code** : crée une partie, envoie le code (ou le lien) à tes potes, ils te rejoignent
 - **Garage / Boutique** : gagne des crédits en course, achète 5 voitures et des peintures spéciales
+- Décor procédural (relief, montagnes et rochers sculptés par bruit), herbe et arbres instanciés, matériaux PBR, ombres, lumière volumétrique, reflets temps réel, particules
+- Physique **Jolt** : chocs entre voitures, murets, cônes et piles de pneus à renverser
 - Drifts, vrais sons de moteur, classement en direct, records sauvegardés
 - Commandes : ZQSD / flèches, Espace = frein à main, C = caméra, R = replacer, Échap = pause. Manette compatible.
 
