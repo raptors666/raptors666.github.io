@@ -1,8 +1,7 @@
 APEX RIVALS - Crédits
 
 Sons (OpenGameArt.org)
-- Boucles moteur (loop_0..loop_5.wav) : "racing car engine sound loops" par domasx2 - CC0
-  https://opengameart.org/content/racing-car-engine-sound-loops
+- Moteur, ralenti et accélération (eng_*.wav) : fabriqués à partir de "car acceleration inside car" par freesound_community (Pixabay)
 - Démarrage moteur (generic_car_startengine.wav) : "Car engine start 01" par looneybits - CC0
   https://opengameart.org/node/93658
 - Crissement de pneus (tires_squal_loop.wav) : "Car tire squeal skid loop" par qubodup - CC-BY 3.0 (attribution obligatoire)

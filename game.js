@@ -383,7 +383,8 @@ const AudioSys = {
   setEngineVolume(v, time = 0.6) { if (!this.ctx) return; const p = this.engineBus.gain; p.cancelScheduledValues(this.ctx.currentTime); p.setTargetAtTime(v, this.ctx.currentTime, time / 3); },
   setVolume(v) { settings.volume = v; if (this.master) this.master.gain.value = this.muted ? 0 : v; },
 };
-const LOOP_KEYS = ['idle', 'e1', 'e2', 'e3', 'e4', 'e5'], LOOP_F0 = [43.2, 60.2, 65.1, 69.8, 72.7, 76.4];
+// boucles moteur : chacune tient une seule note (Hz), on passe de l'une à l'autre quand le régime monte
+const LOOP_KEYS = ['idle', 'low', 'mid', 'high'], LOOP_F0 = [60, 85, 113, 133];
 
 class EngineSound {
   constructor(isPlayer) {
@@ -392,15 +393,15 @@ class EngineSound {
     this.filter = ctx.createBiquadFilter(); this.filter.type = 'lowpass'; this.filter.frequency.value = 3000; this.filter.connect(this.out);
     if (isPlayer) this.out.connect(AudioSys.engineBus);
     else { this.panner = ctx.createPanner(); Object.assign(this.panner, { panningModel: 'equalpower', distanceModel: 'inverse', refDistance: 7, rolloffFactor: 1.3, maxDistance: 1000 }); this.out.connect(this.panner).connect(AudioSys.engineBus); }
-    const keys = isPlayer ? LOOP_KEYS : ['idle', 'e2', 'e5'];
+    const keys = LOOP_KEYS; this.tune = isPlayer ? 1 : 0.94 + Math.random() * 0.12; // chaque bot sonne un peu différemment
     this.layers = keys.map(k => { const buf = AudioSys.buffers[k]; if (!buf) return null; const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; const g = ctx.createGain(); g.gain.value = 0; s.connect(g).connect(this.filter); s.start(ctx.currentTime + Math.random() * 0.3); return { s, g, f0: LOOP_F0[LOOP_KEYS.indexOf(k)] }; }).filter(Boolean);
   }
   update(rpm, throttle, pos) {
     const ctx = AudioSys.ctx, t = ctx.currentTime, n = this.layers.length; if (!n) return;
-    const f = 36 + rpm * 70; // fréquence fondamentale voulue (Hz)
-    const x = clamp(rpm, 0, 1) * (n - 1);
+    const f = (26 + rpm * 116) * this.tune; // note voulue (Hz) : ~47 au ralenti, ~142 à fond
+    const up = this.layers.findIndex(L => L.f0 > f), x = up < 0 ? n - 1 : up === 0 ? 0 : up - 1 + (f - this.layers[up - 1].f0) / (this.layers[up].f0 - this.layers[up - 1].f0);
     this.layers.forEach((L, i) => {
-      const w = Math.max(0, 1 - Math.abs(x - i)); L.g.gain.setTargetAtTime(w * (0.55 + 0.45 * throttle), t, 0.04);
+      const w = Math.sqrt(Math.max(0, 1 - Math.abs(x - i))); L.g.gain.setTargetAtTime(w * (0.55 + 0.45 * throttle), t, 0.04);
       L.s.playbackRate.setTargetAtTime(clamp(f / L.f0, 0.4, 2.6), t, 0.03);
     });
     this.filter.frequency.setTargetAtTime(900 + throttle * 5000 + rpm * 2500, t, 0.05);
@@ -1156,5 +1157,5 @@ const urlCode = new URLSearchParams(location.search).get('code');
 if (urlCode) { showPanel('pMulti'); $('mpCode').value = urlCode.toUpperCase().slice(0, 5); mpStatus('Choisis ton pseudo puis clique sur « Rejoindre ».'); }
 $('loading').classList.add('hidden');
 requestAnimationFrame(frame);
-window.__game = { settings, startRace, FX, Phys, perf, draw, camera, scene, renderer, sun, wallet, renderShop, Net, netHost, netJoin, hostStartRace, sim: sec => { for (let t = 0; t < sec; t += 1 / 60) update(1 / 60); }, race, cars: () => cars, player: () => player, track: () => track };
+window.__game = { AudioSys, settings, startRace, FX, Phys, perf, draw, camera, scene, renderer, sun, wallet, renderShop, Net, netHost, netJoin, hostStartRace, sim: sec => { for (let t = 0; t < sec; t += 1 / 60) update(1 / 60); }, race, cars: () => cars, player: () => player, track: () => track };
 })();
