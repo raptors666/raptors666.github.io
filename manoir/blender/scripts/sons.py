@@ -30,6 +30,21 @@ def recharge():
     x=np.zeros(int(.9*S)); r=R(5)
     for a,g,lo,hi in((0,1,1200,6000),(.10,.7,800,4000),(.62,1.2,900,6000)): q=T(.09); i=int(a*S); x[i:i+len(q)]+=g*(bp(r.normal(size=len(q)),lo,hi)*env(q,.0005,.010)+.4*np.sin(2*np.pi*310*q)*env(q,.0005,.02))
     t=T(.9); x+=.28*np.sin(2*np.pi*np.cumsum(260+900*np.clip((t-.12)/.5,0,1)**2)/S)*((t>.12)&(t<.62))*np.clip((t-.12)*9,0,1); out('recharge',x)
+# ---- armes a feu : claquement, corps grave, echo de piece ----
+def feu(n,d,grave,corps,cl,dure,rv,seed,g=.9):
+    t=T(d); r=R(seed); x=np.sin(2*np.pi*np.cumsum(grave*np.exp(-t*22)+38)/S)*env(t,.0008,dure)*1.5+lp(r.normal(size=len(t)),corps)*env(t,.0004,dure*.55)*3.2+hp(r.normal(size=len(t)),1800)*env(t,.0002,.012)*cl
+    out(n,rev(np.tanh(x*2.4),rv,.24,seed),g)
+def tir_ak(): feu('tir_ak',.30,210,2400,1.5,.055,.55,101)
+def tir_mitraillette(): feu('tir_mitraillette',.20,260,3400,1.3,.030,.32,102,.8)
+def tir_revolver(): feu('tir_revolver',.45,170,1900,1.8,.085,.9,103)
+def tir_pompe(): feu('tir_pompe',.60,130,1300,1.4,.13,1.1,104,.95)
+def clac(x,a,g,lo,hi,s,f=420): q=T(.08); i=int(a*S); x[i:i+len(q)]+=g*(bp(R(s).normal(size=len(q)),lo,hi)*env(q,.0004,.011)+.35*np.sin(2*np.pi*f*q)*env(q,.0005,.016))
+def pompe():
+    x=np.zeros(int(.5*S)); q=T(.10)
+    for a,s in((.02,110),(.21,111)): i=int(a*S); x[i:i+len(q)]+=.35*bp(R(s).normal(size=len(q)),900,3800)*np.sin(np.pi*q/.10)
+    clac(x,.12,1.,700,4200,112,300); clac(x,.31,1.3,600,3600,113,240); out('pompe',x,.8)
+def chargeur():
+    x=np.zeros(int(1.2*S)); clac(x,.04,.8,1200,5000,114,520); q=T(.12); x[int(.45*S):int(.45*S)+len(q)]+=.25*bp(R(115).normal(size=len(q)),700,3000)*np.sin(np.pi*q/.12); clac(x,.58,1.2,700,3800,116,260); clac(x,.90,.8,1200,5200,117,480); clac(x,1.02,1.2,900,4600,118,380); out('chargeur',x,.85)
 def vide(): t=T(.1); out('vide',bp(R(6).normal(size=len(t)),1500,5000)*env(t,.0005,.008),.6)
 def grognes():
     for i,(d,f) in enumerate(((1.7,78),(2.1,62),(1.4,95),(1.9,70),(1.6,150))): out(f'grogne{i+1}',rev(voix(d,f,20+i,.55+.05*i),1.2,.18),.85)
@@ -89,5 +104,5 @@ def station():
 def vitre():
     t=T(.5); x=np.sin(2*np.pi*np.cumsum(95*np.exp(-t*9)+60)/S)*env(t,.002,.10)*1.2+bp(R(91).normal(size=len(t)),900,2600)*env(t,.001,.03)*1.1+sum(np.sin(2*np.pi*f*t)*env(t,.001,.09)*.16 for f in(742,1310,2190)); out('vitre',rev(x,.7,.25),.85)
 if __name__=='__main__':
-    F=[globals()[n] for n in sys.argv[2:]] or [tir,impact,tete,recharge,vide,grognes,attaque,morts,porte,rugit,frappe,boule,explosion,blesse,pas,vague,victoire,defaite,ambiance,combat,boss,station,vitre]
+    F=[globals()[n] for n in sys.argv[2:]] or [tir,tir_ak,tir_mitraillette,tir_revolver,tir_pompe,pompe,chargeur,impact,tete,recharge,vide,grognes,attaque,morts,porte,rugit,frappe,boule,explosion,blesse,pas,vague,victoire,defaite,ambiance,combat,boss,station,vitre]
     with Pool(4) as p: [q.get() for q in [p.apply_async(f) for f in F]]
