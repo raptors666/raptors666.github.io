@@ -26,6 +26,7 @@ export function defi(i) { if (cache[i]) return cache[i]; const N = NIVEAUX[i], w
 export function valeur(st, L, k) { return { v: st.vmax * 3.6, air: st.airtime, inv: st.inv, sauts: st.sauts, portails: st.portails, chute: st.chute, long: L }[k]; }
 // circuits de demonstration, un par monde
 export const DEMOS = {
+  chambre: ['montee', [62, 30, 24, 'c'], [66, 28, 4], [56, 6, -20], [44, 6, -34], 'looping', [-20, 12, -44], [-56, 10, -30], [-62, 6, 0]],
   royaume: ['montee', [62, 26, 24, 'c'], [66, 24, 6], [56, 5, -18], [44, 5, -32], 'looping', 'gauche', [-20, 7, -14], [-42, 10, -26], [-60, 6, 4]],
   farwest: ['montee', [62, 30, 22, 'c'], [66, 26, 4], [54, 5, -22], [42, 6, -34], 'saut', [-46, 12, -24], [-60, 6, 6]],
   atlantide: ['montee', [62, 32, 22, 'c'], [66, 30, 2], [52, 6, -26], [40, 6, -38], 'tirebouchon', [-50, 10, -14], [-40, 6, 14], [-20, 7, 22]],

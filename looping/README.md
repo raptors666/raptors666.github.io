@@ -6,7 +6,7 @@ Jeu de montagnes russes en réalité virtuelle (Meta Quest 3S), en réalité mix
 
 ## Sur le casque
 1. Ouvre l'application **Navigateur** (Meta Quest Browser) et va sur `raptors666.github.io/looping/`.
-2. Clique sur **Entrer en VR**, ou sur **Construire dans ma pièce** pour voir l'île posée chez toi.
+2. Clique sur **Entrer en VR**, ou sur **Construire dans ma chambre** : le circuit part de ton vrai sol, entre tes meubles (sans île).
 3. **Faire un tour** : circuit tout prêt. **Défis** : 12 niveaux avec anneaux et étoiles. **Bac à sable** : construction libre, sauvegardée toute seule (un circuit par monde).
 
 | Manette | Action |
@@ -18,6 +18,9 @@ Jeu de montagnes russes en réalité virtuelle (Meta Quest 3S), en réalité mix
 | A / B | annuler / monter dans le train (ou en descendre) |
 | X / Y | changer de vue pendant le tour / réglages |
 | Joysticks | se déplacer / tourner et zoomer |
+
+## Dans ta chambre
+Le casque connaît tes murs et tes meubles si tu as fait la **Configuration de l'espace** (Paramètres du casque, ou bouton « Scanner ma chambre » dans l'onglet Plus). Accepte la demande d'accès aux données spatiales. Les poteaux se posent alors sur tes meubles et le train peut s'écraser dessus. Bouton latéral : déplacer le circuit ; à deux mains : changer sa taille. Pendant le tour, tu es tout petit : le jeu affiche une copie géante de ta chambre (formes simples), car le casque ne peut pas agrandir l'image de ses caméras.
 
 PC : les commandes sont sur la page d'accueil du jeu.
 

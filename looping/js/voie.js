@@ -34,12 +34,12 @@ function dubins(x0, z0, a0, x1, z1, a1, R) {
 }
 
 export class Voie {
-  constructor(sol = () => 0) { this.sol = sol; this.vider(); }
+  constructor(sol = () => 0) { this.sol = sol; this.limite = LIMITE; this.choc = null; this.vider(); }
   vider() { const g = x => ({ p: V(x, GARE.y, GARE.z), k: 'n', u: V(0, 1, 0) }); this.n = [g(GARE.x0), g(0), g(GARE.x1)]; this.ferme = false; this.calculer(); }
   get fin() { return this.n[this.n.length - 1]; }
   get finDir() { return this.tg[this.n.length - 1]; }
   // ----- edition -----
-  brider(p, large = 0) { const r = Math.hypot(p.x, p.z), m = LIMITE + large; if (r > m) { p.x *= m / r; p.z *= m / r; } p.y = borne(p.y, this.sol(p.x, p.z) + 1.6, PLAFOND); return p; }
+  brider(p, large = 0) { const r = Math.hypot(p.x, p.z), m = this.limite + large; if (r > m) { p.x *= m / r; p.z *= m / r; } p.y = borne(p.y, this.sol(p.x, p.z) + 1.6, PLAFOND); return p; }
   etendre(cible, k = 'n') { // un pas de dessin vers la main ; vrai si un noeud est ajoute
     if (this.ferme) return false; const a = this.fin.p, d = V().subVectors(cible, a), l = d.length(); if (l < PAS * 1.05) return false; d.divideScalar(l);
     const t = this.finDir, ang = t.angleTo(d); if (ang > 2.2) return false;
@@ -54,7 +54,7 @@ export class Voie {
     const P = PIECES[nom], pts = P.pts({ h: this.hauteurFin() }); if (typeof pts === 'string') return pts;
     const { f, d, o } = this.repere(), dir = (a, h, r) => V().addScaledVector(f, a).addScaledVector(d, r).addScaledVector(HAUT, h), nv = [];
     let releve = 0; // si le terrain monte, toute la piece se souleve en douceur
-    for (const q of pts) { const p = dir(q[0], q[1], q[2]).add(o); releve = Math.max(releve, this.sol(p.x, p.z) + 1.6 - p.y); if (Math.hypot(p.x, p.z) > LIMITE + 12) return 'Pas assez de place ici, tourne d\'abord'; if (p.y > PLAFOND + 5) return 'C\'est déjà trop haut !'; nv.push({ p, k: P.k || 'n', ...(q.length > 3 && { u: dir(q[3], q[4], q[5]).normalize() }) }); }
+    for (const q of pts) { const p = dir(q[0], q[1], q[2]).add(o); releve = Math.max(releve, this.sol(p.x, p.z) + 1.6 - p.y); if (Math.hypot(p.x, p.z) > this.limite + 12) return 'Pas assez de place ici, tourne d\'abord'; if (p.y > PLAFOND + 5) return 'C\'est déjà trop haut !'; nv.push({ p, k: P.k || 'n', ...(q.length > 3 && { u: dir(q[3], q[4], q[5]).normalize() }) }); }
     nv.forEach((n, i) => { n.p.y += releve * Math.min(1, (i + 1) / 3); }); this.n.push(...nv.filter(n => n.p.distanceTo(o) > 2)); this.calculer(); return '';
   }
   poserSaut(v) {
@@ -64,7 +64,7 @@ export class Voie {
     do { p.addScaledVector(vel, .01); vel.y -= 9.81 * .01; T += .01; } while ((p.y > y - .8 || vel.y > 0) && p.y > this.sol(p.x, p.z) + 4 && T < 6);
     const q = vel.clone().normalize(), a = p.clone().addScaledVector(q, 5), h = V(q.x, 0, q.z).normalize();
     const b = a.clone().addScaledVector(h, 6).add(V(0, -1.2, 0)), c = b.clone().addScaledVector(h, 6);
-    if (Math.hypot(c.x, c.z) > LIMITE + 12 || T < .5) { this.n.length = av; this.calculer(); return 'Pas assez de place pour atterrir'; }
+    if (Math.hypot(c.x, c.z) > this.limite + 12 || T < .5) { this.n.length = av; this.calculer(); return 'Pas assez de place pour atterrir'; }
     for (const m of [a, b, c]) m.y = Math.max(m.y, this.sol(m.x, m.z) + 1.6);
     this.n.push({ p: p.clone().addScaledVector(q, -3), k: 'g', d: q }, { p: a, k: 'n' }, { p: b, k: 'n' }, { p: c, k: 'n' }); this.calculer(); return '';
   }

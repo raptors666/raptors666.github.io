@@ -38,10 +38,10 @@ export class Train {
       const c0 = e[Math.max(0, f.i - 2)], c1 = e[Math.min(e.length - 1, f.i + 3)], ds = Math.max(.5, c1.s - c0.s), g = f.u.y + (c1.s > c0.s + .5 ? this.v * this.v * ((c1.t.x - c0.t.x) * f.u.x + (c1.t.y - c0.t.y) * f.u.y + (c1.t.z - c0.t.z) * f.u.z) / ds / G : 0); this.g += (Math.max(-3, Math.min(8, g)) - this.g) * h * 7;
       this.dec.multiplyScalar(Math.exp(-h * 7));
     } else if (this.etat === 'air') {
-      this.air += h; this.vel.y -= G * h; f.p.addScaledVector(this.vel, h); this.v = this.vel.length(); this.d += this.v * h; const t0 = f.t.clone(); f.t.copy(this.vel).normalize(); const ax = V().crossVectors(t0, f.t), sn = ax.length(); if (sn > 1e-6) f.u.applyAxisAngle(ax.divideScalar(sn), Math.asin(Math.min(1, sn))); this.g += (0 - this.g) * h * 7;
+      this.air += h; this.vel.y -= G * h; const p0 = w.choc && f.p.clone(); f.p.addScaledVector(this.vel, h); this.v = this.vel.length(); this.d += this.v * h; const t0 = f.t.clone(); f.t.copy(this.vel).normalize(); const ax = V().crossVectors(t0, f.t), sn = ax.length(); if (sn > 1e-6) f.u.applyAxisAngle(ax.divideScalar(sn), Math.asin(Math.min(1, sn))); this.g += (0 - this.g) * h * 7;
       if (this.air > .3) { let m = 6.3, b = null; for (let i = 0; i < e.length; i += 1) { const q = e[i], d = q.p.distanceToSquared(f.p); if (d < m && q.t.dot(f.t) > .6 && !(e[i + 1]?.coupe === 'g' || i > e.length - 3 && !w.ferme)) { m = d; b = q; } }
         if (b) { this.etat = 'rail'; this.s = this.mieux = b.s; if (b.gare) this.tour = true; this.v = this.vel.dot(b.t); this.dec.add(f.p); w.cadre(this.s, f); this.dec.sub(f.p); st.sauts++; this.ev('atterri', this); } }
-      if (this.etat === 'air') { const y = Math.hypot(f.p.x, f.p.z) < 88 ? w.sol(f.p.x, f.p.z) : -70; if (f.p.y < y + .4) { f.p.y = Math.max(f.p.y, y + .5); return this.finir('boum'); } }
+      if (this.etat === 'air') { if (p0 && w.choc(p0, f.p)) { f.p.copy(p0); return this.finir('boum'); } const y = Math.hypot(f.p.x, f.p.z) < w.limite + 4 || w.choc ? w.sol(f.p.x, f.p.z) : -70; if (f.p.y < y + .4) { f.p.y = Math.max(f.p.y, y + .5); return this.finir('boum'); } }
     }
     this.noter(); st.vmax = Math.max(st.vmax, this.v); st.haut = Math.max(st.haut, f.p.y); st.gmax = Math.max(st.gmax, this.g); if (this.g < .25) st.airtime += h; this.pic = Math.max(this.pic, f.p.y); st.chute = Math.max(st.chute, this.pic - f.p.y); if (f.t.y > .1) this.pic = f.p.y;
     const inv = f.u.y < -.35; if (inv && !this.inverse) st.inv++; this.inverse = inv || (this.inverse && f.u.y < .3);

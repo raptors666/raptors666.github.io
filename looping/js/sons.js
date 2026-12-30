@@ -1,6 +1,6 @@
 // Tous les sons sont synthetises (Web Audio).
 let A, M, bruitBuf, vent, roule, musG, prochain = 0, pasM = 0; const S = { on: true, mus: true };
-const GAMMES = { royaume: [[0, 4, 7, 12], [5, 9, 12, 16], [7, 11, 14, 17], [0, 4, 7, 12], 262, .3, 'triangle'], farwest: [[0, 3, 7, 10], [0, 3, 7, 10], [5, 8, 12, 15], [7, 10, 14, 17], 196, .27, 'square'], atlantide: [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 18], 220, .42, 'sine'], espace: [[0, 3, 7, 14], [8, 12, 15, 19], [3, 7, 10, 14], [10, 14, 17, 21], 165, .21, 'sawtooth'] };
+const GAMMES = { chambre: [[0, 4, 7, 9], [5, 9, 12, 14], [7, 11, 14, 16], [0, 4, 7, 9], 330, .28, 'triangle'], royaume: [[0, 4, 7, 12], [5, 9, 12, 16], [7, 11, 14, 17], [0, 4, 7, 12], 262, .3, 'triangle'], farwest: [[0, 3, 7, 10], [0, 3, 7, 10], [5, 8, 12, 15], [7, 10, 14, 17], 196, .27, 'square'], atlantide: [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 18], 220, .42, 'sine'], espace: [[0, 3, 7, 14], [8, 12, 15, 19], [3, 7, 10, 14], [10, 14, 17, 21], 165, .21, 'sawtooth'] };
 export const sons = {
   S, monde: 'royaume',
   demarrer() { if (A) { A.resume(); return; } A = new (window.AudioContext || window.webkitAudioContext)(); const c = A.createDynamicsCompressor(); M = A.createGain(); M.gain.value = S.on ? .8 : 0; M.connect(c).connect(A.destination); musG = A.createGain(); musG.gain.value = .16; musG.connect(M);
