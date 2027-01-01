@@ -16,3 +16,5 @@ Décor, matériaux, herbe, particules : générés par le jeu (decor.js, fx.js)
 Voiture : "Porsche GT3 RS" par Black Snow (https://sketchfab.com/BlackSnow02) - CC-BY 4.0 (attribution obligatoire)
   https://sketchfab.com/3d-models/porsche-gt3-rs-e738eae819c34d19a31dd066c45e0f3d
   Modifications : allégée pour le web, moteur caché retiré, couleurs changées
+
+Maisonnée (maison/) : police Bricolage Grotesque (licence SIL OFL, texte dans maison/lib/bricolage-LICENSE.txt), PeerJS 1.5.4 (MIT)

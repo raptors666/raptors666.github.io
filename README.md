@@ -22,6 +22,9 @@ Jeu de zombies en VR (Meta Quest 3S) et sur PC, seul ou à deux : https://raptor
 ## Méga Looping 🎢
 Construis ta montagne russe à la main et monte dedans, en VR (Meta Quest 3S), en réalité mixte ou sur PC : https://raptors666.github.io/looping/ (détails : [looping/README.md](looping/README.md)).
 
+## Maisonnée 🏠
+Tableau de bord de maison connectée (lumières, chauffage, caméras, routines, musique, voix), à essayer avec une maison témoin : https://raptors666.github.io/maison/ (détails : [maison/README.md](maison/README.md)).
+
 ## Mon Cloud ☁️
 Le dossier `cloud/` contient un site de stockage de fichiers avec comptes : https://raptors666.github.io/cloud/ (installation : [cloud/README.md](cloud/README.md)).
 
