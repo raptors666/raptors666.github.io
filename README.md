@@ -25,4 +25,7 @@ Construis ta montagne russe à la main et monte dedans, en VR (Meta Quest 3S), e
 ## Mon Cloud ☁️
 Le dossier `cloud/` contient un site de stockage de fichiers avec comptes : https://raptors666.github.io/cloud/ (installation : [cloud/README.md](cloud/README.md)).
 
+## Ma Maison 🏠
+Commande tes prises connectées, lampes et spots depuis ton PC : double-clique sur `maison/Ma-Maison.bat`. Démo : https://raptors666.github.io/maison/ (détails : [maison/README.md](maison/README.md)).
+
 Crédits des sons et librairies : voir [CREDITS.txt](CREDITS.txt).

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ma Maison — prises et lumières depuis le PC</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Commande tes prises connectées, lampes et spots depuis ton PC. Gratuit, sans compte et sans cloud.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data:; style-src 'self' 'unsafe-inline'">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Ma Maison</h1>
+  <nav id="onglets" aria-label="Rubriques"></nav>
+</header>
+<p id="bandeau" hidden></p>
+<main id="page"></main>
+<div id="message" role="status" aria-live="polite"></div>
+<dialog id="fiche"></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
