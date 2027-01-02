@@ -1,0 +1,7 @@
+<div style="font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:32px 20px;color:#0e0b20">
+  <p style="font-size:20px;font-weight:800;color:#5b34f0;margin:0 0 24px">SupportBot</p>
+  <h1 style="font-size:24px;margin:0 0 12px">Nouveau mot de passe</h1>
+  <p style="font-size:16px;line-height:1.5;margin:0 0 24px">Vous avez demandé un nouveau mot de passe. Si ce n'est pas vous, ignorez cet e-mail.</p>
+  <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block;background:#5b34f0;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:12px">Choisir un mot de passe</a>
+  <p style="font-size:13px;color:#5f5b76;margin:28px 0 0">Ce lien est valable une heure et ne sert qu'une fois.</p>
+</div>
